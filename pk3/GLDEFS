@@ -1,0 +1,3 @@
+// Dynamic lights (ki glows). Brightmaps arrive with sprites in later milestones.
+pointlight DBZ_KIVENT { color 0.35 0.75 1.0 size 72 offset 0 16 0 }
+object DBZKiVent { frame TNT1 { light DBZ_KIVENT } }

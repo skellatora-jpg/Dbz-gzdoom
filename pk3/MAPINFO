@@ -1,0 +1,52 @@
+// Red Ribbon Rebellion — campaign definition
+GameInfo
+{
+	PlayerClasses = "DBZPlayer"
+	AddEventHandlers = "DBZStoryHandler"
+}
+
+DoomEdNums
+{
+	25001 = DBZ_FriezaScout
+	25002 = DBZ_HoverElite
+	25003 = DBZ_Saibaman
+	25004 = DBZ_HeavyBruiser
+	25005 = DBZ_SaiyanRaider
+	25006 = DBZ_SaiyanElite
+	25007 = DBZ_RRARifleman
+	25008 = DBZ_RRATraitor
+	25009 = DBZ_RiotTrooper
+	25010 = DBZ_ReconDrone
+	25011 = DBZ_BattleMech
+	25012 = DBZ_Civilian
+	25013 = DBZ_BioAndroid
+	25014 = DBZ_FriezaGeneral
+	25100 = DBZStoryTrigger
+	25101 = DBZKiVent
+}
+
+ClearEpisodes
+Episode MAP01
+{
+	Name = "Red Ribbon Rebellion"
+	Key = "r"
+}
+
+Cluster 1 { ExitText = lookup, "DBZ_C1TEXT" Flat = "DBRCAN1" Music = "D_READ_M" }
+Cluster 2 { ExitText = lookup, "DBZ_C2TEXT" Flat = "DBRRA1" Music = "D_READ_M" }
+Cluster 3 { ExitText = lookup, "DBZ_C3TEXT" Flat = "DBMETL1" Music = "D_READ_M" }
+
+DefaultMap
+{
+	AllowJump
+	AllowCrouch
+}
+
+map MAP01 "West City Outskirts"           { levelnum = 1 next = "MAP02" sky1 = "DBSKY1", 0.1 music = "D_RUNNIN" cluster = 1 par = 150 }
+map MAP02 "Capsule Plaza & Evacuation"    { levelnum = 2 next = "MAP03" sky1 = "DBSKY1", 0.1 music = "D_STALKS" cluster = 1 par = 180 }
+map MAP03 "Red Canyon & Saiyan Vanguard"  { levelnum = 3 next = "MAP04" sky1 = "DBSKY2", 0.2 music = "D_COUNTD" cluster = 1 par = 180 }
+map MAP04 "RRA Black Site 09"             { levelnum = 4 next = "MAP05" sky1 = "DBSKY2", 0.1 music = "D_BETWEE" cluster = 1 par = 210 }
+map MAP05 "Mutiny in Sector Red"          { levelnum = 5 next = "MAP06" sky1 = "DBSKY3", 0.2 music = "D_DOOM"   cluster = 2 par = 210 }
+map MAP06 "Shattered Mesa & Rebel Convoy" { levelnum = 6 next = "MAP07" sky1 = "DBSKY2", 0.3 music = "D_THE_DA" cluster = 2 par = 240 }
+map MAP07 "Siege of Red Ribbon Citadel"   { levelnum = 7 next = "MAP08" sky1 = "DBSKY3", 0.4 music = "D_SHAWN"  cluster = 2 par = 240 }
+map MAP08 "Orbital Spire"                 { levelnum = 8 next = "EndTitle" sky1 = "DBSKY4", 0.2 music = "D_DDTBLU" cluster = 3 par = 300 }

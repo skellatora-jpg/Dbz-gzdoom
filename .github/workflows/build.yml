@@ -1,0 +1,98 @@
+name: Build playable bundle
+
+# Every push to main: build the pk3, bundle it with the GZDoom engine (Windows) + Freedoom,
+# publish a GitHub Release (download = unzip & double-click PLAY.bat) and refresh the Pages site.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build pk3 (textures, sounds, maps + validation)
+        run: |
+          pip install pillow numpy
+          python tools/build_pk3.py
+
+      - name: Download engine (GZDoom, falls back to UZDoom) + Freedoom
+        run: |
+          set -euo pipefail
+          mkdir -p dl bundle/RedRibbonRebellion
+          ENGINE_URL=""
+          for repo in ZDoom/gzdoom UZDoom/UZDoom; do
+            ENGINE_URL=$(gh api "repos/$repo/releases/latest" --jq \
+              '[.assets[] | select((.name|test("windows";"i")) and (.name|endswith(".zip")) and (.name|test("arm|32";"i")|not))][0].browser_download_url' || true)
+            if [ -n "$ENGINE_URL" ] && [ "$ENGINE_URL" != "null" ]; then echo "engine from $repo: $ENGINE_URL"; break; fi
+          done
+          [ -n "$ENGINE_URL" ] && [ "$ENGINE_URL" != "null" ]
+          curl -fsSL "$ENGINE_URL" -o dl/engine.zip
+          unzip -q dl/engine.zip -d dl/engine
+          # engine zips sometimes contain a single top-level folder
+          ROOT=$(dirname "$(find dl/engine -iname 'gzdoom.exe' -o -iname 'uzdoom.exe' | head -1)")
+          cp -r "$ROOT"/. bundle/RedRibbonRebellion/
+
+          FD_URL=$(gh api repos/freedoom/freedoom/releases/latest --jq \
+            '[.assets[] | select((.name|startswith("freedoom-")) and (.name|endswith(".zip")))][0].browser_download_url')
+          echo "freedoom: $FD_URL"
+          curl -fsSL "$FD_URL" -o dl/freedoom.zip
+          unzip -q dl/freedoom.zip -d dl/freedoom
+          cp "$(find dl/freedoom -name freedoom2.wad | head -1)" bundle/RedRibbonRebellion/
+          cp "$(find dl/freedoom -iname 'COPYING*' | head -1)" bundle/RedRibbonRebellion/FREEDOOM-LICENSE.txt || true
+
+      - name: Assemble bundle
+        run: |
+          set -euo pipefail
+          B=bundle/RedRibbonRebellion
+          cp dist/dbz_boltgun.pk3 packaging/PLAY.bat packaging/README.txt "$B"/
+          sed -i 's/$/\r/' "$B/PLAY.bat" "$B/README.txt"
+          (cd bundle && zip -qr9 ../dist/RedRibbonRebellion-win64.zip RedRibbonRebellion)
+          ls -la dist
+
+      - name: Publish release
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          TAG="build-${{ github.run_number }}"
+          MSG=$(git log -1 --pretty=%s)
+          gh release create "$TAG" dist/RedRibbonRebellion-win64.zip dist/dbz_boltgun.pk3 \
+            --title "Build ${{ github.run_number }}: $MSG" \
+            --notes "Unzip **RedRibbonRebellion-win64.zip** and double-click **PLAY.bat**. Commit: ${{ github.sha }}" \
+            --latest
+
+      - name: Prepare Pages site
+        run: |
+          sed -i "s#__REPO__#${{ github.repository }}#g" site/index.html
+          cp dist/dbz_boltgun.pk3 site/
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  pages:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
