@@ -144,6 +144,8 @@ class DBZWeaponSpawner : Actor		// DoomEdNum 25210: the map's signature weapon p
 		case 7: w = "DBZSpiritLauncher"; break;
 		}
 		Spawn(w, pos, ALLOW_REPLACE);
+		if (level.levelnum % 2) Spawn("DBZDragonRadar", Vec3Angle(40, angle + 90), ALLOW_REPLACE);
+		if (level.levelnum >= 5) Spawn("DBZHeavyArmor", Vec3Angle(40, angle - 90), ALLOW_REPLACE);
 		Destroy();
 	}
 	States { Spawn: TNT1 A -1; Stop; }
@@ -373,11 +375,19 @@ class DBZStoryHandler : EventHandler
 		Screen.Clear(x + w - b, y, x + w, y + h, 0x40E0FF);
 
 		// portrait with codec scanline flicker
-		TextureID tex = TexMan.CheckForTexture(portrait, TexMan.Type_Any);
+		int age = total - timer;
+		bool typing = int(text.Length()) > age * 2;
+		String face = portrait;
+		if (TexMan.CheckForTexture(portrait .. "1", TexMan.Type_Any).IsValid())
+		{
+			if (age < 8) face = "CPSTAT" .. (1 + (age / 2) % 3);
+			else face = portrait .. ((typing && (age / 4) % 2) ? "2" : "1");
+		}
+		TextureID tex = TexMan.CheckForTexture(face, TexMan.Type_Any);
 		int px = x + int(6 * sc), py = y + int(7 * sc), ps = int(44 * sc);
 		if (tex.IsValid())
 			Screen.DrawTexture(tex, false, px, py, DTA_DestWidth, ps, DTA_DestHeight, ps,
-				DTA_Alpha, (total - timer) < 8 ? 0.4 + 0.075 * (total - timer) : 1.0);
+				DTA_Alpha, (age < 8 && face == portrait) ? 0.4 + 0.075 * age : 1.0);
 		for (int sl = 0; sl < ps; sl += max(2, int(2 * sc)))
 			Screen.Dim(0x000000, 0.18, px, py + sl, ps, 1);
 

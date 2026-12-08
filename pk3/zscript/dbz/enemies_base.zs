@@ -335,7 +335,7 @@ class DBZMicroMissile : DBZEnemyShot
 	Default { +SEEKERMISSILE; Speed 14; DamageFunction (14); SeeSound "dbz/missile"; DeathSound "dbz/explode"; }
 	States
 	{
-	Spawn: DZP6 AB 2 Bright { A_SeekerMissile(1, 2); Spawn("DBZSmoke", pos); } Loop;
+	Spawn: DZRK A 2 Bright { A_SeekerMissile(1, 2); Spawn("DBZSmoke", pos); } Loop;
 	Death: DZEX A 2 Bright A_Explode(24, 64, 0); DZEX BCDE 3 Bright; Stop;
 	}
 }

@@ -270,6 +270,140 @@ def emit(name, img, scale, bob=0):
                    f'Offset {ox}, {oy} Patch "usersprites/{name}.png", 0, 0 }}')
 
 
+
+# misc.png: recon drone, item icons, FX strip, pilot portraits, codec faces (hand-measured x spans)
+MISC_DRONE = [(20, 122), (148, 249), (254, 331), (341, 419), (435, 510), (519, 601), (610, 684), (700, 780),
+              (788, 865), (900, 1003), (1009, 1130), (1120, 1222), (1225, 1325)]
+MISC_ITEMS = {      # sprite: (x span, world width, soft glow key?)
+    "DZH3": ((30, 95), 18, False),    # ki capsule pill
+    "DZH1": ((115, 190), 26, False),  # capsule medkit
+    "DZZB": ((205, 275), 20, False),  # zeni pouch
+    "DZH2": ((290, 365), 14, True),   # senzu bean
+    "DZR1": ((405, 478), 28, False),  # battle vest
+    "DZR3": ((483, 586), 36, False),  # heavy plate armour
+    "DZR2": ((588, 666), 30, False),  # saiyan armour
+    "DZSH": ((685, 752), 22, False),  # morale shield
+    "DZM1": ((805, 860), 18, False),  # pulse cells
+    "DZM2": ((882, 962), 26, False),  # dodon slug box
+    "DZM3": ((990, 1034), 12, False), # galick core
+    "DZAX": ((1058, 1143), 32, False),# ammo crate
+    "DZM4": ((1146, 1234), 22, True), # spirit core
+    "DZRD": ((1243, 1302), 18, False),# dragon radar
+}
+MISC_FX = [(18, 91), (97, 175), (178, 250), (255, 326), (338, 409), (418, 462), (465, 532), (533, 597),
+           (600, 678), (688, 800), (805, 935), (935, 1070), (1071, 1190), (1195, 1330)]
+CODEC_X = [25, 92, 159, 243, 310, 377, 462, 529, 596, 681, 748, 815, 900, 967, 1034, 1118, 1185, 1252]
+CODEC_SETS = ["CPBLACK", "CPMIRA", "CPR7", "CPKOVAC", "CPTERM", "CPRADIO"]   # 3 tiles each
+GFX = os.path.join(PK3, "graphics")
+
+
+def fx_key(im):
+    """Soft key for glowing FX: alpha from the distance to the cell's median border colour."""
+    a = np.asarray(im.convert("RGB")).astype(int)
+    border = np.concatenate([a[:3].reshape(-1, 3), a[-3:].reshape(-1, 3), a[:, :3].reshape(-1, 3), a[:, -3:].reshape(-1, 3)])
+    d = np.abs(a - np.median(border, 0)).max(2)
+    out = np.zeros(a.shape[:2] + (4,), np.uint8)
+    al = np.clip((d - 30) / 45, 0, 1) ** 1.4
+    out[..., :3] = a; out[..., 3] = (al * 255).astype(np.uint8)
+    return Image.fromarray(out, "RGBA")
+
+
+def emit_world(name, img, world_w, centred=False):
+    """Item / FX frame sized by width in world units; items stand on their bottom edge, FX are centred."""
+    b = img.getbbox()
+    if not b: return
+    crop = img.crop(b)
+    sc = crop.width / float(world_w)
+    os.makedirs(OUT, exist_ok=True)
+    crop.save(os.path.join(OUT, name + ".png"))
+    oy = crop.height // 2 if centred else crop.height - 1
+    TEXDEFS.append(f'sprite {name}, {crop.width}, {crop.height} {{ XScale {sc:.4f} YScale {sc:.4f} '
+                   f'Offset {crop.width // 2}, {oy} Patch "usersprites/{name}.png", 0, 0 }}')
+
+
+def emit_dir_fx(name, img, world_w, frames="AB"):
+    """Projectile drawn flying right: 8 rotations - side views, squashed diagonals, head-on = the head."""
+    b = img.getbbox(); crop = img.crop(b)
+    w, h = crop.size
+    side_l = crop.transpose(Image.FLIP_LEFT_RIGHT)
+    diag = crop.resize((max(1, int(w * 0.55)), h)); diag_l = diag.transpose(Image.FLIP_LEFT_RIGHT)
+    hw = max(h, int(w * 0.38))
+    head = crop.crop((w - hw, 0, w, h))
+    rots = {1: head, 2: diag_l, 3: side_l, 4: diag_l, 5: head, 6: diag, 7: crop, 8: diag}
+    for f in frames:
+        for r, im in rots.items():
+            emit_world(f"{name}{f}{r}", im, world_w * im.width / w, centred=True)
+
+
+def import_misc(replaced):
+    m = Image.open(os.path.join(RAW, "misc.png")).convert("RGB")
+    # recon drone: frames 1-8 turn around, then hover / laser / hit / explosion
+    d = [cutout(m.crop((x0, 30, x1, 155))) for x0, x1 in MISC_DRONE[:12]] + [fx_key(m.crop(MISC_DRONE[12][:1] + (30,) + MISC_DRONE[12][1:] + (155,)))]
+    sc = (d[1].getbbox()[3] - d[1].getbbox()[1]) / 30.0
+    for letter, bob in (("A", 0), ("B", 2), ("C", 0), ("D", -2)):
+        for r in range(8):
+            emit(f"DZDR{letter}{r + 1}", d[r + 1], sc, bob)
+    for letter, idx in dict(E=9, F=10, G=11).items():
+        emit(f"DZDR{letter}0", d[idx], sc)
+    emit_world("DZDRH0", d[12], 60, centred=True)
+    replaced.add("DZDR")
+    for name, ((x0, x1), ww, soft) in MISC_ITEMS.items():
+        c = m.crop((x0, 160, x1, 252))
+        im = fx_key(c) if soft else cutout(c)
+        for f in ("AB" if name in ("DZH2", "DZH3", "DZM4") else "A"):
+            emit_world(f"{name}{f}0", im, ww)
+        replaced.add(name)
+    fx = [fx_key(m.crop((x0, 282, x1, 412))) for x0, x1 in MISC_FX]
+    emit_dir_fx("DZP2", fx[0], 22)          # fireball
+    emit_dir_fx("DZP4", fx[1], 22)          # blue ki
+    emit_dir_fx("DZP6", fx[2], 24)          # red laser
+    emit_dir_fx("DZRK", fx[3], 26)          # rocket
+    for f in "AB":
+        emit_world(f"DZP3{f}0", fx[4], 28 if f == "A" else 26, centred=True)    # purple orb
+        emit_world(f"DZSP{f}0", fx[4], 48 if f == "A" else 46, centred=True)    # spirit sphere
+        emit_world(f"DZOG{f}0", fx[6], 24 if f == "A" else 21, centred=True)    # gold burst
+    for f, im, ww in (("A", fx[5], 12), ("B", fx[6], 18), ("C", fx[5], 24)):
+        emit_world(f"DZSK{f}0", im, ww, centred=True)
+    for f, i, ww in zip("ABCDE", (8, 9, 10, 12, 11), (28, 44, 60, 68, 74)):
+        emit_world(f"DZEX{f}0", fx[i], ww, centred=True)
+    for f, ww in zip("ABC", (15, 21, 27)):
+        emit_world(f"DZSM{f}0", fx[13], ww, centred=True)
+    replaced.update(("DZP2", "DZP4", "DZP6", "DZRK", "DZP3", "DZSP", "DZOG", "DZSK", "DZEX", "DZSM"))
+    # pilot portraits -> HUD graphics PFP1..8 (cut out, padded to a square)
+    os.makedirs(GFX, exist_ok=True)
+    for i in range(8):
+        im = cutout(m.crop((i * 168, 430, i * 168 + 168, 608)))
+        im.crop((10, 8, 160, 178)).save(os.path.join(GFX, f"PFP{i + 1}.png"))
+    # codec faces: 2 talking frames (+ a third, or static) per speaker
+    for k, base in enumerate(CODEC_SETS):
+        for j in range(3):
+            x = CODEC_X[k * 3 + j]
+            tile = m.crop((x + 2, 649, x + 65, 714))
+            tile.save(os.path.join(GFX, f"{base}{j + 1}.png"))
+    import shutil
+    for n, src in enumerate(("CPBLACK3", "CPR73", "CPKOVAC3")):   # the static tiles
+        shutil.copy(os.path.join(GFX, src + ".png"), os.path.join(GFX, f"CPSTAT{n + 1}.png"))
+
+
+# pickups.png: 10 guns (weapons.png row order) x 8 views; col 1 faces the viewer, then clockwise
+def import_pickups(replaced):
+    pk = Image.open(os.path.join(RAW, "pickups.png")).convert("RGB")
+    rh = pk.height / 10
+    for name, (row, _, _, pickup) in GUNS.items():
+        c = [cutout(pk.crop((i * 168, round(row * rh), (i + 1) * 168, round((row + 1) * rh)))) for i in range(8)]
+        side = c[7].getbbox()
+        sc = (side[2] - side[0]) / 32.0
+        for r in range(8):
+            im = c[(r + 1) % 8]
+            b = im.getbbox(); crop = im.crop(b)
+            crop.save(os.path.join(OUT, f"{pickup}A{r + 1}.png"))
+            PSP.append(f'sprite {pickup}A{r + 1}, {crop.width}, {crop.height} {{ XScale {sc:.4f} YScale {sc:.4f} '
+                       f'Offset {crop.width // 2}, {crop.height - 1} Patch "usersprites/{pickup}A{r + 1}.png", 0, 0 }}')
+        PSP[:] = [l for l in PSP if not l.startswith(f"sprite {pickup}A0,")]
+        try: os.remove(os.path.join(OUT, pickup + "A0.png"))
+        except OSError: pass
+
+
 def main():
     turn = Image.open(os.path.join(RAW, "turnaround.png")).convert("RGB")
     act = Image.open(os.path.join(RAW, "actions.png")).convert("RGB")
@@ -362,6 +496,8 @@ def main():
                 if f[:4] == name and f.endswith(".png"):
                     os.remove(os.path.join(SPR, f))
     import_guns(replaced)
+    import_misc(replaced)
+    import_pickups(replaced)
     for f in os.listdir(SPR):
         if f[:4] in replaced and f.endswith(".png"):
             os.remove(os.path.join(SPR, f))

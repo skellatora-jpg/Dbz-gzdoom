@@ -158,11 +158,17 @@ class DBZScouterHUD : BaseStatusBar
 			Rect(lx, YB(708 + (i * 7 + level.time) % 14), lx + 3 * k, YB(710 + (i * 7 + level.time) % 14), Color(230, 255, 255));
 		}
 
-		// portrait: helmet in Act 1, bare-headed after the mutiny; cracks at low health
-		bool helmet = level.levelnum < 5;
-		Pic(String.Format("PF%s%s", helmet ? "H" : "N", faceState), X(449), YB(610), X(583), YB(745));
-		if (mo.health > 0 && mo.health < 25) Pic("PFCRK2", X(449), YB(610), X(583), YB(745));
-		else if (mo.health > 0 && mo.health < 50) Pic("PFCRK1", X(449), YB(610), X(583), YB(745));
+		// portrait: expression by state while healthy, then bloodied / beaten / dead tiers
+		String face = "PFP1";
+		if (faceState == "D" || mo.health <= 0) face = "PFP8";
+		else if (mo.health < 25) face = "PFP7";
+		else if (mo.health < 50) face = (faceState == "O") ? "PFP5" : "PFP6";
+		else if (faceState == "L") face = "PFP2";
+		else if (faceState == "R") face = "PFP3";
+		else if (faceState == "G" || faceState == "S") face = "PFP4";
+		else if (faceState == "O") face = "PFP5";
+		Rect(X(452), YB(613), X(580), YB(742), Color(18, 34, 40));
+		Pic(face, X(449), YB(610), X(583), YB(745));
 
 		// power level + dash meter (the RAGE slot)
 		int arm = GetArmorAmount();

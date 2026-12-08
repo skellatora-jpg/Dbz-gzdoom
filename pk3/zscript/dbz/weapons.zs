@@ -592,7 +592,50 @@ class DBZMoraleBonus : BasicArmorBonus
 		Armor.SaveAmount 15; Armor.SavePercent 33; Armor.MaxSaveAmount 200; +INVENTORY.ALWAYSPICKUP;
 		Inventory.PickupMessage "Civilian safe! Morale boost (+15 armor)."; Inventory.PickupSound "dbz/thanks";
 	}
-	States { Spawn: DZH3 AB 6 Bright; Loop; }
+	States { Spawn: DZSH A -1; Stop; }
+}
+
+class DBZHeavyArmor : BasicArmorPickup
+{
+	Default
+	{
+		Armor.SaveAmount 200; Armor.SavePercent 66; Inventory.Icon "DZR3A0";
+		Inventory.PickupMessage "Ribbon heavy plate armour (200 armor)!"; Inventory.PickupSound "dbz/pickup";
+	}
+	States { Spawn: DZR3 A -1; Stop; }
+}
+
+class DBZZeniBag : Health		// a soldier's pay: small heal, counts toward the score
+{
+	Default
+	{
+		Inventory.Amount 10; Inventory.MaxAmount 200; +INVENTORY.ALWAYSPICKUP;
+		Inventory.PickupMessage "Zeni pouch (+10 health)."; Inventory.PickupSound "dbz/pickup";
+	}
+	override bool TryPickup(in out Actor toucher)
+	{
+		if (toucher.player) toucher.player.itemcount++;
+		return Super.TryPickup(toucher);
+	}
+	States { Spawn: DZZB A -1; Stop; }
+}
+
+class DBZAmmoCrate : CustomInventory		// mech salvage: some of every ammo
+{
+	Default { Inventory.PickupMessage "RRA supply crate!"; Inventory.PickupSound "dbz/pickup"; }
+	States
+	{
+	Spawn: DZAX A -1; Stop;
+	Pickup:
+		TNT1 A 0 { A_GiveInventory("PulseCell", 40); A_GiveInventory("DodonShell", 8); A_GiveInventory("GalickCore", 30); A_GiveInventory("SpiritCore", 1); }
+		Stop;
+	}
+}
+
+class DBZDragonRadar : MapRevealer
+{
+	Default { Inventory.PickupMessage "Dragon Radar: area map downloaded."; Inventory.PickupSound "dbz/scouter"; +COUNTITEM; }
+	States { Spawn: DZRD A -1; Stop; }
 }
 
 // --------------------------------------------------------------------------- player projectiles

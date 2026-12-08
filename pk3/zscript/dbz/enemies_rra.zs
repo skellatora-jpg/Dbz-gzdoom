@@ -7,7 +7,7 @@ class DBZ_RRARifleman : DBZEnemy
 		DBZEnemy.Outfits "DZRF DZR5";
 		Tag "RRA Rifleman"; Health 60; Radius 16; Height 56; Speed 8; PainChance 170;
 		SeeSound "dbz/radio"; DBZEnemy.Threat 1; Obituary "%o was gunned down by an RRA Rifleman.";
-		DropItem "PulseCell", 160, 10; DropItem "DBZMachinePistol", 24;
+		DropItem "PulseCell", 160, 10; DropItem "DBZMachinePistol", 24; DropItem "DBZZeniBag", 64;
 	}
 	States
 	{
@@ -58,7 +58,7 @@ class DBZ_RiotTrooper : DBZEnemy		// frontal shield: shots from the front do 25%
 	{
 		Tag "RRA Riot Trooper"; Health 160; Radius 18; Height 58; Speed 6; PainChance 40; Mass 400;
 		SeeSound "dbz/shield"; DBZEnemy.Threat 2; Obituary "%o was bashed flat by a Riot Trooper.";
-		DropItem "DodonShell", 160, 8; MeleeRange 64;
+		DropItem "DodonShell", 160, 8; DropItem "DBZMoraleBonus", 96; MeleeRange 64;
 	}
 
 	override int DamageMobj(Actor inflictor, Actor source, int damage, Name mod, int flags, double angle)
@@ -140,9 +140,8 @@ class DBZ_ReconDrone : DBZEnemy		// hovering sniper: thin red laser telegraph, t
 		Goto See;
 	Pain:  DZDR G 4 ClearBeam(); Goto See;
 	Death:
-		DZDR H 3 { bNOGRAVITY = false; A_Scream(); SpawnBlastFX(8); }
-		DZDR IJK 3;
-		DZDR L -1 A_NoBlocking;
+		DZDR H 6 Bright { A_Scream(); SpawnBlastFX(8); A_NoBlocking(); }
+		DZDR H 4 Bright A_FadeOut(0.5);
 		Stop;
 	}
 }
@@ -157,7 +156,7 @@ class DBZ_BattleMech : DBZEnemy		// mini-boss: micro-missile salvos, gatling swe
 		+BOSSDEATH; +NOBLOOD; +DONTMORPH; +MISSILEMORE; Scale 0.9;
 		SeeSound "dbz/pound"; PainSound "dbz/hit"; DeathSound "dbz/boomfar";
 		DBZEnemy.Threat 5; Obituary "%o was shelled by an RRA Battle Tank.";
-		DropItem "SpiritCore", 255, 2;
+		DropItem "SpiritCore", 255, 2; DropItem "DBZAmmoCrate", 255;
 	}
 
 	States
@@ -242,7 +241,7 @@ class DBZRocket : DBZMicroMissile		// bazooka round: straight, slow, big splash
 	Default { -SEEKERMISSILE; Speed 15; DamageFunction (20); Scale 1.1; }
 	States
 	{
-	Spawn: DZP6 AB 2 Bright Spawn("DBZSmoke", pos); Loop;
+	Spawn: DZRK A 2 Bright Spawn("DBZSmoke", pos); Loop;
 	Death: DZEX A 2 Bright { A_Explode(40, 96, 0); A_QuakeEx(1, 1, 1, 8, 0, 256, "", QF_SCALEDOWN); } DZEX BCDE 3 Bright; Stop;
 	}
 }
@@ -276,7 +275,7 @@ class DBZ_ProtoCyborg : DBZ_BattleMech		// MAP02: guards the capsule depot and i
 	Default
 	{
 		Tag "RRA Prototype Cyborg"; Health 1300; Radius 24; Height 76; Speed 8; Scale 0.9; DBZEnemy.Outfits "DZCB";
-		Obituary "%o was flattened by the Prototype Cyborg."; DropItem "SpiritCore", 255, 1;
+		Obituary "%o was flattened by the Prototype Cyborg."; DropItem "SpiritCore", 255, 1; DropItem "DBZAmmoCrate", 255;
 	}
 }
 
@@ -285,7 +284,7 @@ class DBZ_Enforcer : DBZ_BattleMech		// MAP05: Black's loyalist enforcer, sent t
 	Default
 	{
 		Tag "RRA Enforcer Commander"; Health 1800; Radius 24; Height 78; Speed 9; Scale 0.9; DBZEnemy.Outfits "DZEN";
-		Obituary "%o was 're-educated' by the Enforcer Commander."; DropItem "SpiritCore", 255, 2;
+		Obituary "%o was 're-educated' by the Enforcer Commander."; DropItem "SpiritCore", 255, 2; DropItem "DBZAmmoCrate", 255;
 	}
 }
 
