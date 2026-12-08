@@ -1,3 +1,20 @@
 // Dynamic lights (ki glows). Brightmaps arrive with sprites in later milestones.
 pointlight DBZ_KIVENT { color 0.35 0.75 1.0 size 72 offset 0 16 0 }
 object DBZKiVent { frame TNT1 { light DBZ_KIVENT } }
+
+// ki projectiles glow
+pointlight DBZ_LMAGENTA { color 1.0 0.3 0.9 size 40 }
+pointlight DBZ_LYELLOW  { color 1.0 0.9 0.3 size 40 }
+pointlight DBZ_LRED     { color 1.0 0.25 0.15 size 48 }
+pointlight DBZ_LCYAN    { color 0.3 0.85 1.0 size 40 }
+pointlight DBZ_LPURPLE  { color 0.7 0.3 1.0 size 64 }
+pointlight DBZ_LBOOM    { color 1.0 0.7 0.3 size 96 }
+object DBZMagentaBlast { frame DZP1 { light DBZ_LMAGENTA } }
+object DBZYellowBolt   { frame DZP2 { light DBZ_LYELLOW } }
+object DBZRedPlasma    { frame DZP6 { light DBZ_LRED } }
+object DBZCyanPlasma   { frame DZP4 { light DBZ_LCYAN } }
+object DBZPurpleSphere { frame DZP3 { light DBZ_LPURPLE } }
+object DBZOrbRed       { frame DZOR { light DBZ_LRED } }
+object DBZOrbGold      { frame DZOG { light DBZ_LYELLOW } }
+object DBZExplosion    { frame DZEX { light DBZ_LBOOM } }
+object DBZSpiritSphere { frame DZSP { light DBZ_LCYAN } }

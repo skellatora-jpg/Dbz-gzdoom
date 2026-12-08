@@ -3,6 +3,7 @@ GameInfo
 {
 	PlayerClasses = "DBZPlayer"
 	AddEventHandlers = "DBZStoryHandler"
+	StatusBarClass = "DBZScouterHUD"
 }
 
 DoomEdNums
@@ -23,6 +24,17 @@ DoomEdNums
 	25014 = DBZ_FriezaGeneral
 	25100 = DBZStoryTrigger
 	25101 = DBZKiVent
+	25103 = DBZBattleFX
+	25200 = DBZMedkit
+	25201 = DBZBattleVest
+	25202 = PulseCell
+	25203 = DodonShell
+	25204 = GalickCore
+	25205 = DBZSenzu
+	25206 = SpiritCore
+	25207 = DBZKiCapsule
+	25208 = DBZSaiyanArmor
+	25210 = DBZWeaponSpawner
 }
 
 ClearEpisodes

@@ -1,11 +1,244 @@
-// Red Ribbon Army & civilians — Milestone 1 placeholders (replaced in Milestone 3).
-class DBZ_RRARifleman : ShotgunGuy   { Default { Tag "RRA Rifleman"; } }
-class DBZ_RRATraitor  : ZombieMan    { Default { Tag "RRA Traitor"; Health 120; +FRIENDLY; -COUNTKILL; } }
-class DBZ_RiotTrooper : ChaingunGuy  { Default { Tag "RRA Riot Trooper"; Health 150; } }
-class DBZ_ReconDrone  : LostSoul     { Default { Tag "RRA Recon Drone"; } }
-class DBZ_BattleMech  : Arachnotron  { Default { Tag "RRA Battle Jacket Mech"; Health 900; } }
-class DBZ_Civilian    : ZombieMan
+// Red Ribbon Army forces, the drone and mech, and West City civilians.
+
+class DBZ_RRARifleman : DBZEnemy
 {
-	Default { Tag "West City Civilian"; Health 20; +FRIENDLY; +FRIGHTENED; -COUNTKILL; }
-	States { Missile: Goto See; }
+	Default
+	{
+		Tag "RRA Rifleman"; Health 60; Radius 16; Height 56; Speed 8; PainChance 170;
+		SeeSound "dbz/radio"; DBZEnemy.Threat 1; Obituary "%o was gunned down by an RRA Rifleman.";
+		DropItem "PulseCell", 160, 10;
+	}
+	States
+	{
+	Spawn: DZRF B 10 A_Look; Loop;
+	See:   DZRF ABCD 4 DBZChase(true); Loop;
+	Missile:
+		DZRF E 10 A_FaceTarget;
+		DZRF F 3 Bright A_SpawnProjectile("DBZRedPlasma", 32, 0, frandom(-3, 3));
+		DZRF E 4 A_FaceTarget;
+		DZRF F 3 Bright A_SpawnProjectile("DBZRedPlasma", 32, 0, frandom(-3, 3));
+		DZRF E 8;
+		Goto See;
+	Pain:  DZRF G 3; DZRF G 3 A_Pain; Goto See;
+	Death: DZRF H 4; DZRF I 4 A_Scream; DZRF J 4 A_NoBlocking; DZRF K 4; DZRF L -1; Stop;
+	XDeath: TNT1 A 1 DBZGib(); Stop;
+	}
+}
+
+class DBZ_RRATraitor : DBZ_RRARifleman		// Act 2 ally: fights the Frieza Force alongside Ribbon-7
+{
+	Default
+	{
+		Tag "Rebel Trooper"; Health 120; +FRIENDLY; -COUNTKILL; DBZEnemy.Threat 0;
+		Obituary "%o was hit by friendly fire."; DropItem "";
+	}
+	States
+	{
+	Spawn: DZTR B 10 A_Look; Loop;
+	See:   DZTR ABCD 4 DBZChase(true); Loop;
+	Missile:
+		DZTR E 8 A_FaceTarget;
+		DZTR F 3 Bright A_SpawnProjectile("DBZCyanPlasma", 32, 0, frandom(-2, 2));
+		DZTR E 4 A_FaceTarget;
+		DZTR F 3 Bright A_SpawnProjectile("DBZCyanPlasma", 32, 0, frandom(-2, 2));
+		DZTR E 8;
+		Goto See;
+	Pain:  DZTR G 3; DZTR G 3 A_Pain; Goto See;
+	Death: DZTR H 4; DZTR I 4 A_Scream; DZTR J 4 A_NoBlocking; DZTR K 4; DZTR L -1; Stop;
+	}
+}
+
+class DBZ_RiotTrooper : DBZEnemy		// frontal shield: shots from the front do 25%; Ki-Jab, dash or flanking break it
+{
+	int staggerTics;
+
+	Default
+	{
+		Tag "RRA Riot Trooper"; Health 160; Radius 18; Height 58; Speed 6; PainChance 40; Mass 400;
+		SeeSound "dbz/shield"; DBZEnemy.Threat 2; Obituary "%o was bashed flat by a Riot Trooper.";
+		DropItem "DodonShell", 160, 8; MeleeRange 64;
+	}
+
+	override int DamageMobj(Actor inflictor, Actor source, int damage, Name mod, int flags, double angle)
+	{
+		if (mod == 'KiJab' || mod == 'Dash')
+		{
+			staggerTics = 70;
+			SetStateLabel("Stagger");
+		}
+		else if (staggerTics <= 0 && damage < 150)
+		{
+			Actor from = inflictor ? inflictor : source;
+			if (from && abs(DeltaAngle(self.angle, AngleTo(from))) < 60)
+			{
+				damage = max(1, damage / 4);
+				A_StartSound("dbz/shield", CHAN_BODY, CHANF_NOSTOP);
+				A_SpawnParticle(0xA0E0FF, SPF_FULLBRIGHT, 8, 8, 0, cos(self.angle) * 20, sin(self.angle) * 20, 32);
+			}
+		}
+		return Super.DamageMobj(inflictor, source, damage, mod, flags, angle);
+	}
+
+	override void Tick()
+	{
+		Super.Tick();
+		if (staggerTics > 0) staggerTics--;
+	}
+
+	States
+	{
+	Spawn: DZRT B 10 A_Look; Loop;
+	See:   DZRT ABCD 5 A_Chase; Loop;
+	Melee:
+		DZRT E 8 A_FaceTarget;
+		DZRT F 6 A_CustomMeleeAttack(20, "dbz/hit");
+		Goto See;
+	Missile:
+		DZRT E 14 A_FaceTarget;
+		DZRT F 3 Bright A_SpawnProjectile("DBZRedPlasma", 30, 0, -8);
+		DZRT F 3 Bright A_SpawnProjectile("DBZRedPlasma", 30, 0, 0);
+		DZRT F 3 Bright A_SpawnProjectile("DBZRedPlasma", 30, 0, 8);
+		DZRT E 10;
+		Goto See;
+	Stagger:
+		DZRT G 35 A_Pain;
+		DZRT G 10;
+		Goto See;
+	Pain:  DZRT G 4; DZRT G 4 A_Pain; Goto See;
+	Death: DZRT H 5; DZRT I 5 A_Scream; DZRT J 5 A_NoBlocking; DZRT K 5; DZRT L -1; Stop;
+	XDeath: TNT1 A 1 DBZGib(); Stop;
+	}
+}
+
+class DBZ_ReconDrone : DBZEnemy		// hovering sniper: thin red laser telegraph, then a fast hitscan pulse
+{
+	Default
+	{
+		Tag "RRA Recon Drone"; Health 45; Radius 14; Height 24; Speed 7; PainChance 200; Mass 60;
+		+FLOAT; +NOGRAVITY; +NOBLOOD; FloatSpeed 3; SeeSound "dbz/scouter"; DeathSound "dbz/explode";
+		DBZEnemy.Threat 1; Obituary "%o was sniped by a Recon Drone.";
+	}
+	States
+	{
+	Spawn: DZDR A 10 A_Look; Loop;
+	See:   DZDR ABCD 4 DBZChase(true); Loop;
+	Missile:
+		DZDR E 0 BeamChargeStart("DBZSmoke");
+	Aim:
+		DZDR E 1 Bright
+		{
+			BeamChargeTick(30, Color(0xFF3020));
+			if (beamCharge >= 30) return ResolveState("Shoot");
+			return ResolveState(null);
+		}
+		Loop;
+	Shoot:
+		DZDR F 6 Bright FireBeam(14, "DBZBeamSegRed", Color(0xFF3020), 14);
+		DZDR E 16;
+		Goto See;
+	Pain:  DZDR G 4 ClearBeam(); Goto See;
+	Death:
+		DZDR H 3 { bNOGRAVITY = false; A_Scream(); SpawnBlastFX(8); }
+		DZDR IJK 3;
+		DZDR L -1 A_NoBlocking;
+		Stop;
+	}
+}
+
+class DBZ_BattleMech : DBZEnemy		// mini-boss: micro-missile salvos, gatling sweep, staged smoking death
+{
+	int sweep;
+
+	Default
+	{
+		Tag "RRA Battle Jacket"; Health 1100; Radius 40; Height 96; Speed 7; PainChance 16; Mass 1500;
+		+BOSSDEATH; +NOBLOOD; +DONTMORPH; +MISSILEMORE; Scale 0.9;
+		SeeSound "dbz/pound"; PainSound "dbz/hit"; DeathSound "dbz/boomfar";
+		DBZEnemy.Threat 5; Obituary "%o was shredded by a Battle Jacket.";
+		DropItem "SpiritCore", 255, 2;
+	}
+
+	States
+	{
+	Spawn: DZMC A 10 A_Look; Loop;
+	See:   DZMC ABCD 5 { A_Chase(); if (level.time % 20 == 0) A_StartSound("dbz/pound", CHAN_BODY, 0, 0.5); WarnPlayersBoss(); } Loop;
+	Missile:
+		DZMC E 0 A_Jump(128, "Gatling");
+		DZMC E 12 A_FaceTarget;
+		DZMC F 4 Bright { for (int i = 0; i < 4; i++) A_SpawnProjectile("DBZMicroMissile", 80, i % 2 ? 24 : -24, frandom(-30, 30), CMF_AIMDIRECTION, frandom(-12, -4)); }
+		DZMC E 6;
+		DZMC F 4 Bright { for (int i = 0; i < 4; i++) A_SpawnProjectile("DBZMicroMissile", 80, i % 2 ? 24 : -24, frandom(-30, 30), CMF_AIMDIRECTION, frandom(-12, -4)); }
+		DZMC E 12;
+		Goto See;
+	Gatling:
+		DZMC E 16 { A_FaceTarget(); sweep = 0; A_StartSound("dbz/charge", CHAN_WEAPON); }
+	GatLoop:
+		DZMC F 2 Bright
+		{
+			A_SpawnProjectile("DBZRedPlasma", 52, 20, -36 + sweep * 3, CMF_AIMDIRECTION, PitchToTarget());
+			sweep++;
+			if (sweep >= 24) return ResolveState("See");
+			return ResolveState(null);
+		}
+		Loop;
+	Pain:  DZMC G 6 A_Pain; Goto See;
+	Death:
+		DZMC G 6 { A_Scream(); SpawnBlastFX(40); }
+		DZMC G 6 SpawnBlastFX(40);
+		DZMC H 6 { SpawnBlastFX(40); A_QuakeEx(3, 3, 2, 20, 0, 1024, "", QF_SCALEDOWN); }
+		DZMC I 6 SpawnBlastFX(40);
+		DZMC J 6 { SpawnBlastFX(40); A_NoBlocking(); }
+		DZMC K 8 { A_Explode(60, 160, 0); SpawnBlastFX(10); }
+		DZMC L -1 A_BossDeath;
+		Stop;
+	}
+}
+
+class DBZ_Civilian : DBZEnemy		// frightened West City citizen; rescuing drops a morale bonus near the player
+{
+	bool thanked;
+	SpriteID outfit;
+
+	Default
+	{
+		Tag "West City Civilian"; Health 20; Radius 14; Height 52; Speed 9; +FRIENDLY; +FRIGHTENED; -COUNTKILL;
+		DBZEnemy.Threat 0; PainSound "dbz/grunt"; DeathSound "dbz/death";
+	}
+
+	override void PostBeginPlay()
+	{
+		Super.PostBeginPlay();
+		int v = random(0, 2);
+		outfit = GetSpriteIndex(v == 0 ? 'DZC1' : v == 1 ? 'DZC2' : 'DZC3');
+	}
+
+	override void Tick()
+	{
+		Super.Tick();
+		if (bDestroyed) return;
+		sprite = outfit;		// keep our random outfit through state changes
+		if (!thanked && health > 0 && level.time % 8 == 0)
+		{
+			for (int i = 0; i < MAXPLAYERS; i++)
+			{
+				if (!playeringame[i] || !players[i].mo) continue;
+				if (Distance3D(players[i].mo) < 96)
+				{
+					thanked = true;
+					A_StartSound("dbz/thanks", CHAN_VOICE);
+					Spawn("DBZMoraleBonus", Vec3Angle(24, AngleTo(players[i].mo), 8));
+					break;
+				}
+			}
+		}
+	}
+
+	States
+	{
+	Spawn: DZC1 B 10 A_Look; Loop;
+	See:   DZC1 ABCD 3 A_Wander; DZC1 A 0 A_Chase; Loop;
+	Missile: Goto See;
+	Pain:  DZC1 G 4 A_Pain; Goto See;
+	Death: DZC1 H 4; DZC1 I 4 A_Scream; DZC1 J 4 A_NoBlocking; DZC1 K 4; DZC1 L -1; Stop;
+	}
 }

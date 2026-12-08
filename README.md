@@ -36,3 +36,7 @@ The build generates textures, sounds and all 8 UDMF maps, and **validates every 
 - [ ] Milestone 3: Z-Vanish/flight/beam enemies, bullet-hell bosses
 - [ ] Milestone 4: full story events, big-battle FX
 - [ ] Milestone 5: polish & validation
+
+## HQ sprites (free, via Microsoft Copilot)
+Open [SPRITE_PROMPTS.md](SPRITE_PROMPTS.md), paste each prompt into Copilot / Designer, save the image as
+`DZSC.jpg` etc., and upload it to `raw_sprites/ai/` on GitHub. The next build swaps it in for the placeholder art.

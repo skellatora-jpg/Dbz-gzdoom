@@ -52,14 +52,16 @@ LEGEND = {
     "O": dict(kind="thing", type=25009), "d": dict(kind="thing", type=25010), "m": dict(kind="thing", type=25011),
     "c": dict(kind="thing", type=25012), "Q": dict(kind="thing", type=25013, special=11, args=[12, 32], boss=True),
     "E": dict(kind="thing", type=25014, special=11, args=[13, 32], boss=True),
-    "+": dict(kind="thing", type=2012), "$": dict(kind="thing", type=2018), "*": dict(kind="thing", type=2048),
-    "&": dict(kind="thing", type=2049), "@": dict(kind="thing", type=17), "%": dict(kind="thing", type=2001),
+    "+": dict(kind="thing", type=25200), "$": dict(kind="thing", type=25201), "*": dict(kind="thing", type=25202),
+    "&": dict(kind="thing", type=25203), "@": dict(kind="thing", type=25204), "%": dict(kind="thing", type=25210),
+    "^": dict(kind="thing", type=25205), "?": dict(kind="thing", type=25206), "~": dict(kind="thing", type=25207),
+    "!": dict(kind="thing", type=25103),
 }
 for _d in "123456789":
     LEGEND[_d] = dict(kind="thing", type=25100, args=[int(_d), 160], trigger=True)
 
 # ----------------------------------------------------------------------------- assembly
-def assemble(areas, links, boundary="R"):
+def assemble(areas, links, boundary="R", battle=False):
     H = len(areas[0]["rows"])
     for i, a in enumerate(areas):
         w = len(a["rows"][0])
@@ -100,6 +102,11 @@ def assemble(areas, links, boundary="R"):
         for r in rows:
             for k, ch in enumerate(triple):
                 g[4 + r][xr + k] = ch
+    if battle:                                   # "Big Battle" emitters out in the wasteland
+        for c in range(6, W - 4, 18):
+            for r in (1, R - 2):
+                if g[r][c] == ",":
+                    g[r][c] = "!"
     return ["".join(row) for row in g]
 
 # ----------------------------------------------------------------------------- compile
@@ -461,7 +468,7 @@ def main():
     os.makedirs(out_dir, exist_ok=True); os.makedirs(prev_dir, exist_ok=True)
     failed = False
     for name, m in MAPS.items():
-        grid = assemble(m["areas"], m["links"], m.get("boundary", "R"))
+        grid = assemble(m["areas"], m["links"], m.get("boundary", "R"), m.get("battle", False))
         mb = MapBuild(name, grid, m.get("legend"))
         mb.build_sectors(); mb.build_lines()
         errs = mb.validate()

@@ -1,0 +1,8 @@
+// Dash and Ki-Jab: console aliases routed to the event handler (multiplayer-safe netevents)
+alias dbz_dash "netevent dbz_dash"
+alias dbz_kijab "netevent dbz_kijab"
+addkeysection "Red Ribbon Rebellion" dbz_keys
+addmenukey "Ki Dash" dbz_dash
+addmenukey "Ki-Jab (off-hand)" dbz_kijab
+defaultbind q dbz_dash
+defaultbind f dbz_kijab

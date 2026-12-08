@@ -5,7 +5,7 @@ Legend (see build_maps.LEGEND):  . ground  , out-of-bounds  = road  i indoor  s/
   X exit switch   J ki-vent   1-9 story triggers   P start
   z scout  h hover-elite  k saibaman  H bruiser  y saiyan-raider  Y saiyan-elite  r RRA rifleman  T traitor(ally)
   O riot trooper  d recon drone  m battle mech  c civilian  Q android commander  E frieza general
-  + medikit  $ armor  * ammo  & shells  @ cells  % weapon
+  + medikit  $ armor  * cells  & shells  @ galick cores  % map weapon  ^ senzu  ? spirit core  ~ ki capsule  ! battle FX
 Links: (area_index, [interior rows], "triple") replaces  fence|wall|fence  between area i and i+1.
 Every map is wrapped in a fence ring + 2-cell walkable out-of-bounds wasteland automatically.
 """
@@ -24,7 +24,7 @@ MAPS = {
   "..BB........",
   "............",
   "..1......z..",
-  ".P..........",
+  ".P.%........",
   "..........*.",
  ], oob=[("top", 4, "+"), ("bottom", 9, "$")]),
  dict(rows=[
@@ -61,14 +61,14 @@ MAPS = {
   "..c..1...c..",
   "============",
   "============",
-  ".P.....z....",
+  ".P.%...z....",
   ".BBB....BBB.",
   ".BBB..*.BBB.",
   "............",
  ], oob=[("bottom", 3, "$")]),
  dict(rows=[
   "BBBB....::::::",
-  "BBBB....:r::d:",
+  "BBBB....:z::d:",
   "BBBB....L:::::",
   "......2.......",
   "==============",
@@ -128,14 +128,14 @@ MAPS = {
   "............",
   "..z.....k...",
   "......$.....",
- ]),
+ ], oob=[("top", 4, "^")]),
 ], links=[(0, [4, 5], "..."), (1, [4, 5], ".U.")]),
 
 "MAP04": dict(title="RRA Black Site 09", boundary="M", legend={",": {"ftex": "DBWASTE"}}, areas=[
  dict(rows=[
   "............",
   "..k.....##..",
-  ".P......##..",
+  ".P.%....##..",
   "..1.........",
   "............",
   "......z.....",
@@ -170,7 +170,7 @@ MAPS = {
  ], oob=[("bottom", 4, "+")]),
 ], links=[(0, [4, 5], ".Di"), (1, [4, 5], "iGi")]),
 
-"MAP05": dict(title="Mutiny in Sector Red", boundary="M", legend={",": {"ftex": "DBWASTE"}}, areas=[
+"MAP05": dict(battle=True, title="Mutiny in Sector Red", boundary="M", legend={",": {"ftex": "DBWASTE"}}, areas=[
  dict(rows=[
   "............",
   ".MMMMM......",
@@ -206,10 +206,10 @@ MAPS = {
   ".r......r...",
   "....O.......",
   "............",
- ]),
+ ], oob=[("top", 4, "^")]),
 ], links=[(0, [4, 5], "..."), (1, [4, 5], ".G.")]),
 
-"MAP06": dict(title="Shattered Mesa & Rebel Convoy", legend=CANYON, areas=[
+"MAP06": dict(battle=True, title="Shattered Mesa & Rebel Convoy", legend=CANYON, areas=[
  dict(rows=[
   ".....::::....",
   ".....:d::....",
@@ -217,7 +217,7 @@ MAPS = {
   ".1...........",
   "=============",
   "=============",
-  ".P...T...T...",
+  ".P.%.T...T...",
   "......##.....",
   "..::::..y....",
   "..:::J.......",
@@ -245,10 +245,10 @@ MAPS = {
   "..h....MiiX.",
   ".......MDMM.",
   "....$.......",
- ]),
+ ], oob=[("top", 4, "?")]),
 ], links=[(0, [4, 5], "==="), (1, [4, 5], "=G=")]),
 
-"MAP07": dict(title="Siege of Red Ribbon Citadel", boundary="M", legend={",": {"ftex": "DBWASTE"}, ".": {"ftex": "DBPAVE"}}, areas=[
+"MAP07": dict(battle=True, title="Siege of Red Ribbon Citadel", boundary="M", legend={",": {"ftex": "DBWASTE"}, ".": {"ftex": "DBPAVE"}}, areas=[
  dict(rows=[
   "..T....T.....",
   "....r........",
@@ -284,10 +284,10 @@ MAPS = {
   "..........O.",
   "...z........",
   "....$.......",
- ]),
+ ], oob=[("top", 4, "^")]),
 ], links=[(0, [4, 5], "..."), (1, [4, 5], ".G.")]),
 
-"MAP08": dict(title="Orbital Spire", boundary="M", legend={",": {"ftex": "DBWASTE"}, ".": {"ftex": "DBFLR1"}}, areas=[
+"MAP08": dict(battle=True, title="Orbital Spire", boundary="M", legend={",": {"ftex": "DBWASTE"}, ".": {"ftex": "DBFLR1"}}, areas=[
  dict(rows=[
   "............",
   "..h......h..",
@@ -323,6 +323,6 @@ MAPS = {
   "............",
   "..$......@..",
   "............",
- ]),
+ ], oob=[("top", 4, "?")]),
 ], links=[(0, [4, 5], "..."), (1, [4, 5], ".W.")]),
 }

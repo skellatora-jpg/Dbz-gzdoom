@@ -7,3 +7,8 @@ pk3/sprites/*.png
 pk3/maps/
 pk3/SNDINFO
 site/maps/
+pk3/brightmaps/
+pk3/graphics/
+pk3/aisprites/
+pk3/gldefs.brightmaps
+pk3/textures.aisprites

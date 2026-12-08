@@ -1,13 +1,12 @@
-// Story & world-interaction layer: codec dialogue triggers, ki-vents, and the codec panel overlay.
-// Dialogue lives in LANGUAGE as  DBZ_<MAP>_<id> = "SPEAKER|line"  so writers never touch code.
+// Story & world-interaction layer. Everything content-side is data in LANGUAGE:
+//   DBZ_<MAP>_<id>      = "SPEAKER|line"                 codec dialogue
+//   DBZW_<MAP>_<id>     = "Class:count,Class:count"      reinforcement wave spawned with the line
+//   DBZCUT_<MAP>_<id>   = "<tics>"                       orbit cutscene (letterbox, player frozen)
+//   DBZ_RADIO_<n>       = "SPEAKER|line"                 battle chatter on MAP05-07
 
-class DBZStoryTrigger : Actor	// DoomEdNum 25100 — arg0 = event id, arg1 = radius
+class DBZStoryTrigger : Actor	// DoomEdNum 25100: arg0 = event id, arg1 = radius
 {
-	Default
-	{
-		+NOBLOCKMAP; +NOGRAVITY; +DONTSPLASH; +NOTONAUTOMAP;
-		RenderStyle "None"; Radius 8; Height 8;
-	}
+	Default { +NOBLOCKMAP; +NOGRAVITY; +DONTSPLASH; +NOTONAUTOMAP; RenderStyle "None"; Radius 8; Height 8; }
 
 	override void Tick()
 	{
@@ -25,19 +24,13 @@ class DBZStoryTrigger : Actor	// DoomEdNum 25100 — arg0 = event id, arg1 = rad
 			}
 		}
 	}
-
 	States { Spawn: TNT1 A -1; Stop; }
 }
 
-class DBZKiVent : Actor	// DoomEdNum 25101 — arg0 = launch velocity (default 20 ≈ 200 units of lift)
+class DBZKiVent : Actor	// DoomEdNum 25101: arg0 = launch velocity (default 20, about 200 units of lift)
 {
 	int cooldown;
-
-	Default
-	{
-		+NOBLOCKMAP; +NOGRAVITY; +DONTSPLASH;
-		Radius 32; Height 8; RenderStyle "None";
-	}
+	Default { +NOBLOCKMAP; +NOGRAVITY; +DONTSPLASH; Radius 32; Height 8; RenderStyle "None"; }
 
 	override void Tick()
 	{
@@ -57,42 +50,317 @@ class DBZKiVent : Actor	// DoomEdNum 25101 — arg0 = launch velocity (default 2
 			}
 		}
 	}
+	States { Spawn: TNT1 A -1; Stop; }
+}
 
+// "Big Battle" illusion (DoomEdNum 25103), placed out of bounds: distant ki clashes, beam struggles,
+// explosions on the horizon, and flying fighters trading blows high above.
+class DBZBattleFX : Actor
+{
+	int next;
+	Default { +NOBLOCKMAP; +NOGRAVITY; +DONTSPLASH; +NOINTERACTION; RenderStyle "None"; }
+
+	override void Tick()
+	{
+		if (--next > 0) return;
+		next = random(20, 70);
+		double h = ceilingz - floorz;
+		Vector3 c = pos + (frandom(-384, 384), frandom(-384, 384), frandom(96, max(128, h - 32)));
+		switch (random(0, 3))
+		{
+		case 0:		// explosion with far rumble
+		{
+			let e = Spawn("DBZExplosion", c);
+			if (e) { e.scale *= 2.5; e.A_StartSound("dbz/boomfar", CHAN_AUTO, 0, 0.7, ATTN_NONE); }
+			break;
+		}
+		case 1:		// beam struggle: two coloured streams meeting in a flash
+		{
+			Vector3 a = c + (-160, 0, 0), b = c + (160, 0, 0);
+			for (int i = 0; i <= 16; i++)
+			{
+				double f = i / 16.0;
+				Vector3 pa = a + (b - a) * f * 0.5, pb = b + (a - b) * f * 0.5;
+				SpawnFlash(pa, 0x60C0FF, 40);
+				SpawnFlash(pb, 0xFFD040, 40);
+			}
+			let e = Spawn("DBZPop", c);
+			if (e) e.scale *= 3;
+			break;
+		}
+		case 2:		// two fighters clash: afterimage pair + spark burst
+		{
+			for (int k = 0; k < 2; k++)
+			{
+				let ai = Spawn("DBZAfterimage", c + (k ? 24 : -24, 0, 0), NO_REPLACE);
+				if (ai)
+				{
+					ai.sprite = GetSpriteIndex(k ? 'DZSR' : 'DZTR');
+					ai.frame = 5;
+					ai.angle = k ? 180 : 0;
+					ai.scale = (0.6, 0.6);
+				}
+			}
+			let s = Spawn("DBZSpark", c);
+			if (s) { s.scale *= 3; s.A_StartSound("dbz/kijab", CHAN_AUTO, 0, 0.5, ATTN_NONE); }
+			break;
+		}
+		default:	// chain of distant blasts walking across the horizon
+		{
+			for (int i = 0; i < 3; i++)
+			{
+				let e = Spawn("DBZExplosion", c + (i * 96, frandom(-40, 40), frandom(-24, 24)));
+				if (e) { e.scale *= 1.6; e.A_SetTics(1 + i * 6); }
+			}
+			A_StartSound("dbz/boomfar", CHAN_AUTO, 0, 0.5, ATTN_NONE);
+			break;
+		}
+		}
+	}
+
+	void SpawnFlash(Vector3 p, Color col, int life)
+	{
+		Vector3 o = p - pos;
+		A_SpawnParticle(col, SPF_FULLBRIGHT, life, 10, 0, o.x, o.y, o.z, 0, 0, 0, 0, 0, 0, 1.0, -1, -0.15);
+	}
+
+	States { Spawn: TNT1 A -1; Stop; }
+}
+
+class DBZWeaponSpawner : Actor		// DoomEdNum 25210: the map's signature weapon pickup by level
+{
+	override void PostBeginPlay()
+	{
+		Super.PostBeginPlay();
+		class<Actor> w = "DBZSpiritLauncher";
+		switch (level.levelnum)
+		{
+		case 1: w = "DBZKameBuster"; break;
+		case 2: case 3: w = "DBZDodon"; break;
+		case 4: case 5: w = "DBZGalick"; break;
+		}
+		Spawn(w, pos, ALLOW_REPLACE);
+		Destroy();
+	}
+	States { Spawn: TNT1 A -1; Stop; }
+}
+
+// Cutscene camera: orbits a focus actor while players are frozen.
+class DBZCutCam : Actor
+{
+	Actor focus;
+	double orbit, dist;
+	Default { +NOBLOCKMAP; +NOGRAVITY; +NOINTERACTION; RenderStyle "None"; }
+	override void Tick()
+	{
+		if (!focus) return;
+		orbit += 0.8;
+		Vector3 fp = focus.pos + (0, 0, focus.height * 0.7);
+		Vector2 p2 = focus.Vec2Angle(dist, orbit);
+		SetOrigin((p2.x, p2.y, fp.z + 24), true);
+		angle = AngleTo(focus);
+		pitch = -atan2(fp.z - (pos.z), max(Distance2D(focus), 1)) + 8;
+	}
 	States { Spawn: TNT1 A -1; Stop; }
 }
 
 class DBZStoryHandler : EventHandler
 {
-	String speaker, text;
+	String speaker, text, portrait;
 	int timer, total;
+	int cutTimer, cutTotal;
+	DBZCutCam cam;
+	int nextRadio, radioIdx;
 
 	const HOLD = 35 * 5;
 
-	void Fire(int id, Actor activator)
+	// ------------------------------------------------------------------ input (KEYCONF aliases)
+	override void NetworkProcess(ConsoleEvent e)
 	{
-		String key = String.Format("DBZ_%s_%d", level.MapName.MakeUpper(), id);
+		if (e.Player < 0 || !playeringame[e.Player]) return;
+		let p = DBZPlayer(players[e.Player].mo);
+		if (!p || cutTimer > 0) return;
+		if (e.Name == "dbz_dash") p.TryDash();
+		else if (e.Name == "dbz_kijab") p.TryKiJab();
+	}
+
+	static String Lookup(String key)
+	{
 		String s = StringTable.Localize("$" .. key);
-		if (s.Length() == 0 || s == key) return;
+		if (s.Length() == 0 || s == key) return "";
+		return s;
+	}
+
+	// ------------------------------------------------------------------ codec
+	void Say(String s, Actor activator)
+	{
 		int bar = s.IndexOf("|");
 		if (bar >= 0) { speaker = s.Left(bar); text = s.Mid(bar + 1); }
 		else { speaker = "RADIO"; text = s; }
+		String up = speaker.MakeUpper();
+		if (up.IndexOf("BLACK") >= 0) portrait = up.IndexOf("ANDROID") >= 0 ? "CPANDR" : "CPBLACK";
+		else if (up.IndexOf("KOVAC") >= 0) portrait = "CPKOVAC";
+		else if (up.IndexOf("MIRA") >= 0) portrait = "CPMIRA";
+		else if (up.IndexOf("RIBBON") >= 0) portrait = "CPR7";
+		else if (up.IndexOf("TERMINAL") >= 0) portrait = "CPTERM";
+		else if (up.IndexOf("GENERAL") >= 0) portrait = "CPGEN";
+		else portrait = "CPRADIO";
 		total = timer = HOLD + text.Length();
-		if (activator) activator.A_StartSound("dbz/radio", CHAN_VOICE, CHANF_UI);
+		S_StartSound("dbz/radio", CHAN_VOICE, CHANF_UI);
+	}
+
+	void Fire(int id, Actor activator)
+	{
+		String m = level.MapName.MakeUpper();
+		String s = Lookup(String.Format("DBZ_%s_%d", m, id));
+		if (s.Length()) Say(s, activator);
+		String w = Lookup(String.Format("DBZW_%s_%d", m, id));
+		if (w.Length() && activator) SpawnWave(w, activator);
+		String c = Lookup(String.Format("DBZCUT_%s_%d", m, id));
+		if (c.Length() && activator) StartCutscene(c.ToInt(), activator);
+	}
+
+	// ------------------------------------------------------------------ reinforcement waves
+	void SpawnWave(String spec, Actor near)
+	{
+		Array<String> parts;
+		spec.Split(parts, ",");
+		for (int i = 0; i < parts.Size(); i++)
+		{
+			Array<String> kv;
+			parts[i].Split(kv, ":");
+			class<Actor> cls = kv[0];
+			if (!cls) { Console.Printf("DBZ wave: unknown class %s", kv[0]); continue; }
+			int n = kv.Size() > 1 ? kv[1].ToInt() : 1;
+			for (int k = 0; k < n; k++) SpawnNear(cls, near);
+		}
+	}
+
+	bool SpawnNear(class<Actor> cls, Actor near)
+	{
+		for (int tries = 0; tries < 24; tries++)
+		{
+			double a = near.angle + frandom(-100, 100);
+			Vector2 p = near.Vec2Angle(frandom(220, 560), a);
+			if (!level.IsPointInLevel((p.x, p.y, near.pos.z))) continue;
+			Sector sec = level.PointInSector(p);
+			String ft = TexMan.GetName(sec.GetTexture(Sector.floor));
+			if (ft ~== "DBGRASS" || ft ~== "DBWASTE") continue;		// never spawn out of bounds
+			double fz = sec.floorplane.ZAtPoint(p);
+			let mo = Actor.Spawn(cls, (p.x, p.y, fz));
+			if (!mo) continue;
+			if (!mo.TestMobjLocation() || !mo.CheckSight(near)) { mo.Destroy(); continue; }
+			mo.angle = mo.AngleTo(near);
+			if (!mo.bFRIENDLY) mo.target = near;
+			// arrival: Saiyans blink in, Saibamen sprout, everyone else lands from a pod streak
+			mo.A_StartSound(cls is "DBZ_Saibaman" ? "dbz/saiba" : "dbz/vanish", CHAN_AUTO);
+			for (int j = 0; j < 16; j++)
+				mo.A_SpawnParticle(0xFFFFFF, SPF_FULLBRIGHT, 14, 5, 0, frandom(-16, 16), frandom(-16, 16), frandom(0, 56),
+					frandom(-2, 2), frandom(-2, 2), frandom(0, 3));
+			Actor.Spawn("DBZPop", mo.pos + (0, 0, 24));
+			return true;
+		}
+		return false;
+	}
+
+	// ------------------------------------------------------------------ cutscenes
+	void StartCutscene(int tics, Actor activator)
+	{
+		Actor focus = activator;
+		let it = ThinkerIterator.Create("DBZBoss");
+		DBZBoss b;
+		double best = 1e9;
+		while (b = DBZBoss(it.Next()))
+		{
+			if (b.health <= 0) continue;
+			double d = b.Distance3D(activator);
+			if (d < best && d < 3000) { best = d; focus = b; }
+		}
+		cam = DBZCutCam(Actor.Spawn("DBZCutCam", focus.pos));
+		if (!cam) return;
+		cam.focus = focus;
+		cam.dist = focus == activator ? 128 : 220;
+		cam.orbit = focus.angle - 40;
+		cutTimer = cutTotal = max(tics, 35);
+		for (int i = 0; i < MAXPLAYERS; i++)
+		{
+			if (!playeringame[i]) continue;
+			players[i].camera = cam;
+			players[i].cheats |= CF_TOTALLYFROZEN;
+		}
+	}
+
+	void EndCutscene()
+	{
+		for (int i = 0; i < MAXPLAYERS; i++)
+		{
+			if (!playeringame[i]) continue;
+			players[i].camera = players[i].mo;
+			players[i].cheats &= ~CF_TOTALLYFROZEN;
+		}
+		if (cam) cam.Destroy();
+		cam = null;
 	}
 
 	override void WorldTick()
 	{
 		if (timer > 0) timer--;
+		if (cutTimer > 0 && --cutTimer == 0) EndCutscene();
+
+		// battle chatter during the rebellion maps
+		if (level.levelnum >= 5 && level.levelnum <= 7 && timer <= 0 && cutTimer <= 0 && level.time >= nextRadio)
+		{
+			if (nextRadio > 0)
+			{
+				String s = Lookup(String.Format("DBZ_RADIO_%d", 1 + radioIdx));
+				if (!s.Length()) { radioIdx = 0; s = Lookup("DBZ_RADIO_1"); }
+				radioIdx++;
+				if (s.Length()) Say(s, null);
+			}
+			nextRadio = level.time + 35 * random(35, 60);
+		}
 	}
 
+	override void WorldThingDied(WorldEvent e)
+	{
+		let t = e.Thing;
+		if (!t) return;
+		if (t is "DBZBoss" || t is "DBZ_BattleMech")
+		{
+			String m = level.MapName.MakeUpper();
+			String key = String.Format("DBZ_%s_%d", m, t is "DBZ_FriezaGeneral" ? 9 : 8);
+			if (t is "DBZ_BattleMech") key = String.Format("DBZ_%s_9", m);
+			String s = Lookup(key);
+			if (s.Length()) Say(s, null);
+			for (int i = 0; i < MAXPLAYERS; i++)
+			{
+				if (!playeringame[i]) continue;
+				let p = DBZPlayer(players[i].mo);
+				if (p && p.bossTarget == t) p.bossTarget = null;
+			}
+		}
+	}
+
+	// ------------------------------------------------------------------ overlay: letterbox + codec
 	override void RenderOverlay(RenderEvent e)
 	{
-		if (timer <= 0 || automapactive) return;
+		if (automapactive) return;
+		let hud = DBZScouterHUD(StatusBar);
+		if (hud && cutTimer <= 0) hud.DrawScouter();
 		double sw = Screen.GetWidth(), sh = Screen.GetHeight();
 		double sc = sh / 240.0;
+
+		if (cutTimer > 0)
+		{
+			double k = min(1.0, min(cutTotal - cutTimer, cutTimer) / 12.0);
+			int bar = int(sh * 0.12 * k);
+			Screen.Clear(0, 0, int(sw), bar, 0);
+			Screen.Clear(0, int(sh) - bar, int(sw), int(sh), 0);
+		}
+
+		if (timer <= 0) return;
 		int x = int(sw * 0.02), y = int(sh * 0.03);
 		int w = int(min(sw * 0.62, 420 * sc)), h = int(58 * sc);
-
 		Screen.Dim(0x001018, 0.8, x, y, w, h);
 		int b = max(1, int(sc));
 		Screen.Clear(x, y, x + w, y + b, 0x40E0FF);
@@ -100,25 +368,24 @@ class DBZStoryHandler : EventHandler
 		Screen.Clear(x, y, x + b, y + h, 0x40E0FF);
 		Screen.Clear(x + w - b, y, x + w, y + h, 0x40E0FF);
 
-		// portrait frame (art arrives with the HUD milestone)
-		int ps = int(44 * sc);
-		Screen.Clear(x + int(6 * sc), y + int(7 * sc), x + int(6 * sc) + ps, y + int(7 * sc) + ps, 0x203040);
-		Screen.DrawText(SmallFont, Font.CR_CYAN, x + int(14 * sc), y + int(24 * sc), "((o))",
-			DTA_ScaleX, sc, DTA_ScaleY, sc);
+		// portrait with codec scanline flicker
+		TextureID tex = TexMan.CheckForTexture(portrait, TexMan.Type_Any);
+		int px = x + int(6 * sc), py = y + int(7 * sc), ps = int(44 * sc);
+		if (tex.IsValid())
+			Screen.DrawTexture(tex, false, px, py, DTA_DestWidth, ps, DTA_DestHeight, ps,
+				DTA_Alpha, (total - timer) < 8 ? 0.4 + 0.075 * (total - timer) : 1.0);
+		for (int sl = 0; sl < ps; sl += max(2, int(2 * sc)))
+			Screen.Dim(0x000000, 0.18, px, py + sl, ps, 1);
 
 		int tx = x + int(56 * sc);
 		Screen.DrawText(SmallFont, Font.CR_GOLD, tx, y + int(6 * sc), speaker, DTA_ScaleX, sc, DTA_ScaleY, sc);
-
 		int shown = min(text.Length(), (total - timer) * 2);
-		String part = text.Left(shown);
-		double bs = sc * 0.72;		// body text a bit smaller than the speaker name
+		double bs = sc * 0.72;
 		int wrapw = int((w - 62 * sc) / bs);
-		BrokenLines bl = SmallFont.BreakLines(part, wrapw);
-		int first = max(0, bl.Count() - 5);	// scroll: always show the newest 5 lines
+		BrokenLines bl = SmallFont.BreakLines(text.Left(shown), wrapw);
+		int first = max(0, bl.Count() - 5);
 		for (int i = first; i < bl.Count(); i++)
-		{
 			Screen.DrawText(SmallFont, Font.CR_WHITE, tx, y + int(17 * sc + (i - first) * 7.5 * sc), bl.StringAt(i),
 				DTA_ScaleX, bs, DTA_ScaleY, bs);
-		}
 	}
 }

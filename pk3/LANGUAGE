@@ -27,3 +27,32 @@ DBZ_MAP08_3 = "FRIEZA FORCE GENERAL|An Earthling soldier, here? How adorable. I'
 DBZ_C1TEXT = "Black Site 09 is burning behind you.\n\nThe Red Ribbon Army never meant to defend Earth. Every Anti-Ki rifle, every plasma cell, every 'evacuation' truck - all of it ran on stolen lives.\n\nYour helmet still bears the red ribbon. Not for long.";
 DBZ_C2TEXT = "The Citadel has fallen to the rebellion.\n\nAbove the clouds, the Orbital Spire hums with stolen ki. Black and the Frieza Force General are waiting.\n\nThe Z-Fighters are still light-years away. It's up to you.";
 DBZ_C3TEXT = "The Spire collapses into the sea.\n\nWhen the Z-Fighters finally return, they find a planet still standing - defended not by gods or Saiyans, but by an ordinary soldier who refused an order.\n\nTHE END... FOR NOW.";
+
+// Reinforcement waves (spawn with the matching codec line)
+DBZW_MAP01_2 = "DBZ_Saibaman:3";
+DBZW_MAP02_2 = "DBZ_FriezaScout:2,DBZ_HoverElite:1";
+DBZW_MAP03_2 = "DBZ_SaiyanRaider:2";
+DBZW_MAP04_2 = "DBZ_RRARifleman:3,DBZ_RiotTrooper:1";
+DBZW_MAP05_2 = "DBZ_RRATraitor:3,DBZ_RRARifleman:3,DBZ_FriezaScout:2";
+DBZW_MAP06_2 = "DBZ_HoverElite:2,DBZ_SaiyanRaider:1";
+DBZW_MAP07_1 = "DBZ_RRATraitor:4,DBZ_RiotTrooper:2,DBZ_ReconDrone:2";
+DBZW_MAP08_3 = "DBZ_FriezaScout:2,DBZ_HoverElite:2";
+
+// Orbit cutscenes (tics)
+DBZCUT_MAP04_3 = "105";
+DBZCUT_MAP05_2 = "105";
+DBZCUT_MAP08_2 = "120";
+DBZCUT_MAP08_3 = "120";
+
+// Battle chatter, MAP05-07
+DBZ_RADIO_1 = "REBEL SQUAD 2|Saiyan blinking around the east wall! Watch the afterimages, shoot where he lands!";
+DBZ_RADIO_2 = "LT. MIRA (TRAITOR)|Riot shields only cover the front. Flank them or ki-jab them, Ribbon-7!";
+DBZ_RADIO_3 = "REBEL SQUAD 5|We've got a beam charging over the ridge! Everyone get behind cover!";
+DBZ_RADIO_4 = "SGT. KOVAC (TRAITOR)|Ha! Dashed a Saibaman flat. These ki boots are worth every zeni.";
+DBZ_RADIO_5 = "RADIO|...Frieza Force pods inbound, grid seven... loyalist armour pulling back...";
+
+// Boss victories
+DBZ_MAP04_8 = "RIBBON-7|The Commander's down. Black built that thing out of our own people... I'm done taking his orders.";
+DBZ_MAP07_9 = "LT. MIRA (TRAITOR)|The Battle Jacket's scrap! Gate's open, push for the Spire!";
+DBZ_MAP08_8 = "LT. MIRA (TRAITOR)|Black's android shell is breaking apart! The General's chamber is open!";
+DBZ_MAP08_9 = "RIBBON-7|...Not bad for an Earthling soldier, huh? Mira, bring everyone home.";
