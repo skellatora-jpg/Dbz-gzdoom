@@ -132,12 +132,16 @@ class DBZWeaponSpawner : Actor		// DoomEdNum 25210: the map's signature weapon p
 	override void PostBeginPlay()
 	{
 		Super.PostBeginPlay();
-		class<Actor> w = "DBZSpiritLauncher";
+		class<Actor> w = "DBZKiTorch";		// one new weapon per map, in rising power
 		switch (level.levelnum)
 		{
-		case 1: w = "DBZKameBuster"; break;
-		case 2: case 3: w = "DBZDodon"; break;
-		case 4: case 5: w = "DBZGalick"; break;
+		case 1: w = "DBZMachinePistol"; break;
+		case 2: w = "DBZKameBuster"; break;
+		case 3: w = "DBZDodon"; break;
+		case 4: w = "DBZLaserRifle"; break;
+		case 5: w = "DBZGalick"; break;
+		case 6: w = "DBZGatling"; break;
+		case 7: w = "DBZSpiritLauncher"; break;
 		}
 		Spawn(w, pos, ALLOW_REPLACE);
 		Destroy();
@@ -359,7 +363,7 @@ class DBZStoryHandler : EventHandler
 		}
 
 		if (timer <= 0) return;
-		int x = int(sw * 0.02), y = int(sh * 0.03);
+		int x = int(sw * 0.02), y = int(sw * 136 / 1344.0);	// below the stage readout
 		int w = int(min(sw * 0.62, 420 * sc)), h = int(58 * sc);
 		Screen.Dim(0x001018, 0.8, x, y, w, h);
 		int b = max(1, int(sc));

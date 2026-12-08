@@ -107,3 +107,12 @@ class DBZ_SaiyanElite : DBZEnemy		// hovers, 1.2s telegraphed beam, golden enrag
 	XDeath: TNT1 A 1 { DBZGib(); SpawnBlastFX(8); } Stop;
 	}
 }
+
+class DBZ_DarkDemon : DBZ_SaiyanElite		// the Demon Warlord's minions: blink, purple volleys, beams
+{
+	Default
+	{
+		Tag "Dark Demon"; Health 420; Speed 10; DBZEnemy.Outfits "DZDM"; DBZEnemy.Threat 4;
+		SeeSound "dbz/pound"; Obituary "%o was dragged into the dark by a Dark Demon."; DropItem "GalickCore", 160, 10;
+	}
+}

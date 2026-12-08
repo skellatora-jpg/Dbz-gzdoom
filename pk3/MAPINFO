@@ -29,6 +29,8 @@ DoomEdNums
 	25019 = DBZ_RRABazooka
 	25020 = DBZ_ProtoCyborg
 	25021 = DBZ_Enforcer
+	25022 = DBZ_DarkDemon
+	25023 = DBZ_NamekAlly
 	25100 = DBZStoryTrigger
 	25101 = DBZKiVent
 	25103 = DBZBattleFX

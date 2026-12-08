@@ -19,7 +19,7 @@ DBZ_MAP06_1 = "LT. MIRA (TRAITOR)|The convoy carries freed civilians. Hold the h
 DBZ_MAP06_2 = "SGT. KOVAC (TRAITOR)|Convoy gate's locked from the mesa. Take the lift, hit the switch - and watch for that Saiyan Elite charging a beam!";
 DBZ_MAP06_3 = "LT. MIRA (TRAITOR)|Convoy's through. Next stop: the Citadel. Black is there - and so is a Frieza Force general he's been dealing with.";
 DBZ_MAP07_1 = "LT. MIRA (TRAITOR)|All rebel squads, engage! Ribbon-7, punch through the courtyard while we hold the walls!";
-DBZ_MAP07_2 = "RADIO|Battle Jacket Mech on the terrace! The rampart switch opens the inner gate - the lift takes you up.";
+DBZ_MAP07_2 = "RADIO|RRA Battle Tank on the terrace! The rampart switch opens the inner gate - the lift takes you up.";
 DBZ_MAP07_3 = "STAFF OFFICER BLACK|You think you're a hero? The General has promised Earth to the Red Ribbon. Come up to the Spire and see what real power looks like.";
 DBZ_MAP08_1 = "LT. MIRA (TRAITOR)|The Orbital Spire. Black fused himself with an android chassis. Kill it, and the way to the General opens.";
 DBZ_MAP08_2 = "BIO-ANDROID BLACK|I AM THE RED RIBBON NOW. Dodge this!";
@@ -53,7 +53,7 @@ DBZ_RADIO_5 = "RADIO|...Frieza Force pods inbound, grid seven... loyalist armour
 
 // Boss victories
 DBZ_MAP04_8 = "RIBBON-7|They kept a Saiyan in a cage down here and drained him for ki. No wonder he went berserk. Black did this... I'm done taking his orders.";
-DBZ_MAP07_9 = "LT. MIRA (TRAITOR)|The Battle Jacket's scrap! One less tin can on the terrace!";
+DBZ_MAP07_9 = "LT. MIRA (TRAITOR)|That tank's scrap! One less tin can on the terrace!";
 DBZ_MAP07_8 = "LT. MIRA (TRAITOR)|The Demon Warlord is down! Inner gate's open - push for the Spire!";
 DBZ_MAP08_8 = "LT. MIRA (TRAITOR)|Black's android shell is breaking apart! The General's chamber is open!";
 DBZ_MAP08_9 = "RIBBON-7|...Not bad for an Earthling soldier, huh? Mira, bring everyone home.";

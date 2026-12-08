@@ -64,6 +64,85 @@ CIV = {             # civilians.png: stance, walk, panic, run, cower, cower, fal
 }
 RRA_FRAMES = dict(E=9, M=9, F=10, N=11, G=12, H=13, I=14, J=14, K=15, L=15)
 CIV_FRAMES = dict(E=8, F=8, M=10, N=11, G=12, H=13, I=14, J=14, K=15, L=15)
+# weapons.png: 10 rows x 3 frames (idle, fire, recoil); reloads.png: same rows, cols 3-6 = reload.
+# sprite: (row, on-screen width in 320x200 units, anchor x of the hands, pickup sprite)
+GUNS = {
+    "DZW2": (0, 150, 248, "DZI2"),   # Kame-Buster pulse carbine (SMG)
+    "DZW6": (1, 136, 246, "DZIM"),   # machine pistol
+    "DZW7": (2, 150, 250, "DZIL"),   # Red Ribbon laser rifle
+    "DZW5": (3, 150, 246, "DZI5"),   # Spirit launcher (bazooka)
+    "DZW8": (4, 196, 188, "DZIT"),   # RR gatling (held centred)
+    "DZW1": (5, 100, 248, "DZIB"),   # RRA-99 Buster plasma pistol
+    "DZWG": (6, 62, 220, "DZIG"),    # Ki Gauntlet
+    "DZW4": (7, 84, 212, "DZI4"),   # Galick cannon
+    "DZW3": (8, 104, 206, "DZI3"),   # Dodon shotgun
+    "DZW9": (9, 116, 236, "DZIF"),   # Ki Torch
+}
+WCOLS = [(110, 350), (550, 800), (1010, 1250)]
+PSP = []
+
+
+def hand_anchor(img):
+    """x of the hands: centroid of the bottom quarter of the figure (stable across fire/reload frames)."""
+    a = np.asarray(img)[..., 3] > 0
+    ys, xs = np.nonzero(a)
+    if not len(ys): return img.width / 2
+    cut = ys.max() - (ys.max() - ys.min()) * 0.25
+    return xs[ys >= cut].mean()
+
+
+def emit_psp(name, img, S, anchor_screen_x):
+    """Viewmodel frame: hands at anchor_screen_x, bottom edge at the bottom of the 320x200 screen."""
+    b = img.getbbox()
+    if not b: return
+    crop = img.crop(b)
+    ax = hand_anchor(img) - b[0]
+    left = anchor_screen_x - ax / S
+    top = 202 - crop.height / S
+    os.makedirs(OUT, exist_ok=True)
+    crop.save(os.path.join(OUT, name + ".png"))
+    PSP.append(f'sprite {name}, {crop.width}, {crop.height} {{ XScale {S:.4f} YScale {S:.4f} '
+               f'Offset {int(-left * S)}, {int((32 - top) * S)} Patch "usersprites/{name}.png", 0, 0 }}')
+
+
+def import_guns(replaced):
+    ws = Image.open(os.path.join(RAW, "weapons.png")).convert("RGB")
+    rl = Image.open(os.path.join(RAW, "reloads.png")).convert("RGB")
+    rh = ws.height / 10
+    for name, (row, width, ax, pickup) in GUNS.items():
+        y0, y1 = round(row * rh), round((row + 1) * rh)
+        idle, fire, recoil = [cutout(ws.crop((x0, y0, x1, y1)), loose=(k == 1)) for k, (x0, x1) in enumerate(WCOLS)]
+        reload = [cutout(rl.crop((c * 168, y0, (c + 1) * 168, y1))) for c in range(3, 7)]
+        S = idle.getbbox()[2] - idle.getbbox()[0]
+        S = S / width
+        Sr = (reload[3].getbbox()[2] - reload[3].getbbox()[0]) / (width * 1.1)
+        frames = dict(A=(idle, S), B=(fire, S), C=(recoil, S))
+        if name == "DZW4":      # Galick: B-D charge up, E fires
+            frames = dict(A=(idle, S), B=(idle, S), C=(idle, S), D=(fire, S), E=(fire, S))
+        for i, letter in enumerate("RSTU"):
+            frames[letter] = (reload[i], Sr)
+        for letter, (im, sc) in frames.items():
+            emit_psp(f"{name}{letter}0", im, sc, ax)
+        if name == "DZWG":      # off-hand Ki-Jab: the same gauntlet, mirrored onto the left hand
+            for letter, im in (("A", idle), ("B", fire), ("C", recoil)):
+                emit_psp(f"DZKJ{letter}0", im.transpose(Image.FLIP_LEFT_RIGHT), S, 72)
+            replaced.add("DZKJ")
+        # world pickup: the idle gun, about 34 units wide, standing on its bottom edge
+        b = idle.getbbox(); crop = idle.crop(b)
+        sc = crop.width / 34.0
+        crop.save(os.path.join(OUT, pickup + "A0.png"))
+        PSP.append(f'sprite {pickup}A0, {crop.width}, {crop.height} {{ XScale {sc:.4f} YScale {sc:.4f} '
+                   f'Offset {crop.width // 2}, {crop.height - 1} Patch "usersprites/{pickup}A0.png", 0, 0 }}')
+        replaced.update((name, pickup))
+
+
+# extras.png: uneven rows, so each band is given as (y0, y1)
+EXTRAS = {          # sprite: ((y0, y1), in-world height or placeholder, frame map)
+    "DZMC": ((86, 196), "DZMC", dict(E=8, M=8, F=9, N=12, G=13, H=13, I=13, J=13, K=-13, L=-13)),  # RRA battle tank
+    "DZDM": ((233, 385), 118, dict(E=10, M=10, F=12, N=11, G=13, H=13, I=14, J=14, K=14, L=14)),  # dark demon
+    "DZSB": ((417, 573), "DZSB", dict(E=10, M=10, F=11, N=12, G=13, H=13, I=14, J=14, K=15, L=15)),  # bio-saibaman
+    "DZNM": ((611, 756), 116, dict(E=9, M=9, F=10, N=11, G=13, H=13, I=14, J=14, K=15, L=15)),  # namekian ally
+}
 GRIDS = [("rra.png", 8, RRA, RRA_FRAMES), ("civilians.png", 4, CIV, CIV_FRAMES)]
 
 # bosses.png: 6 rows of 84x126 cells. cols 0-6 = rotations 1-7 (8 is mirrored from 2);
@@ -86,7 +165,7 @@ def cell(sheet, block, row, i, ch=CELL):
     return sheet.crop((col * CELL, row * ch, (col + 1) * CELL, (row + 1) * ch))
 
 
-def cutout(im):
+def cutout(im, loose=False):
     """Remove the noisy grey studio background: flood from the border through low-saturation
     mid-grey pixels, stopping at the dark ink outlines, then keep the main figure + nearby bits."""
     a = np.asarray(im.convert("RGB")).astype(int)
@@ -94,6 +173,8 @@ def cutout(im):
     mx, mn = a.max(2), a.min(2)
     lum = a.mean(2)
     bgish = ((mx - mn) < 27) & (lum > 60) & (lum < 174)
+    if loose:   # weapon sheets: muzzle smoke is a beige haze, so key semi-saturated light pixels too
+        bgish = (((mx - mn) < 27) & (lum > 60) & (lum < 174)) | (((mx - mn) < 70) & (lum > 95) & (lum < 215) & (a[..., 2] > a[..., 0] * 0.55))
     bg = np.zeros((h, w), bool)
     q = deque()
     for x in range(w):
@@ -197,7 +278,7 @@ def main():
     for _, _, base in CAST.values():      # read placeholder heights before any are deleted
         ref = os.path.join(SPR, base + "A0.png")
         heights[base] = Image.open(ref).height if os.path.exists(ref) else heights.get(base, 110)
-    for base in ("DZRF", "DZRT", "DZTR", "DZC1"):
+    for base in ("DZRF", "DZRT", "DZTR", "DZC1", "DZMC", "DZSB"):
         ref = os.path.join(SPR, base + "A0.png")
         if os.path.exists(ref): heights[base] = Image.open(ref).height
     for name, (block, row, base) in CAST.items():
@@ -241,6 +322,26 @@ def main():
         for f in os.listdir(SPR):
             if f[:4] == name and f.endswith(".png"):
                 os.remove(os.path.join(SPR, f))
+    ex = Image.open(os.path.join(RAW, "extras.png")).convert("RGB")
+    for name, ((y0, y1), world, fmap) in EXTRAS.items():
+        if isinstance(world, str):
+            world = heights.get(world) or Image.open(os.path.join(SPR, world + "A0.png")).height
+        c = [cutout(ex.crop((i * CELL - (26 if i == 15 else 0), y0, (i + 1) * CELL, y1))) for i in range(16)]
+        sb = c[0].getbbox()
+        scale = (sb[3] - sb[1]) / world
+        for letter, bob in (("A", 0), ("B", 0), ("C", 2 if name != "DZMC" else 0), ("D", 0)):
+            for r in range(8):
+                emit(f"{name}{letter}{r + 1}", c[r], scale, bob)
+        for letter, idx in fmap.items():
+            im = c[abs(idx)]
+            if idx < 0:                                  # negative index = burnt-out wreck version
+                arr = np.asarray(im).copy(); arr[..., :3] = (arr[..., :3] * 0.38).astype(np.uint8)
+                im = Image.fromarray(arr, "RGBA")
+            emit(f"{name}{letter}0", im, scale)
+        replaced.add(name)
+        for f in os.listdir(SPR):
+            if f[:4] == name and f.endswith(".png"):
+                os.remove(os.path.join(SPR, f))
     # grid sheets: N rows x 16 cols; cols 0-7 = rotations 1-8, cols 8-15 = actions (see GRIDS)
     for fname, nrows, cast, fmap in GRIDS:
         sheet = Image.open(os.path.join(RAW, fname)).convert("RGB")
@@ -260,8 +361,12 @@ def main():
             for f in os.listdir(SPR):
                 if f[:4] == name and f.endswith(".png"):
                     os.remove(os.path.join(SPR, f))
+    import_guns(replaced)
+    for f in os.listdir(SPR):
+        if f[:4] in replaced and f.endswith(".png"):
+            os.remove(os.path.join(SPR, f))
     with open(os.path.join(PK3, "textures.usersprites"), "w") as f:
-        f.write("// generated by tools/import_sheets.py from raw_sprites/user/\n" + "\n".join(TEXDEFS) + "\n")
+        f.write("// generated by tools/import_sheets.py from raw_sprites/user/\n" + "\n".join(TEXDEFS + PSP) + "\n")
     bm = os.path.join(PK3, "gldefs.brightmaps")
     if os.path.exists(bm):
         keep = [l for l in open(bm).read().splitlines()

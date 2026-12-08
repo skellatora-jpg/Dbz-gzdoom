@@ -7,7 +7,7 @@ class DBZ_RRARifleman : DBZEnemy
 		DBZEnemy.Outfits "DZRF DZR5";
 		Tag "RRA Rifleman"; Health 60; Radius 16; Height 56; Speed 8; PainChance 170;
 		SeeSound "dbz/radio"; DBZEnemy.Threat 1; Obituary "%o was gunned down by an RRA Rifleman.";
-		DropItem "PulseCell", 160, 10;
+		DropItem "PulseCell", 160, 10; DropItem "DBZMachinePistol", 24;
 	}
 	States
 	{
@@ -153,10 +153,10 @@ class DBZ_BattleMech : DBZEnemy		// mini-boss: micro-missile salvos, gatling swe
 
 	Default
 	{
-		Tag "RRA Battle Jacket"; Health 1100; Radius 40; Height 96; Speed 7; PainChance 16; Mass 1500;
+		Tag "RRA Battle Tank"; Health 1100; Radius 40; Height 96; Speed 7; PainChance 16; Mass 1500;
 		+BOSSDEATH; +NOBLOOD; +DONTMORPH; +MISSILEMORE; Scale 0.9;
 		SeeSound "dbz/pound"; PainSound "dbz/hit"; DeathSound "dbz/boomfar";
-		DBZEnemy.Threat 5; Obituary "%o was shredded by a Battle Jacket.";
+		DBZEnemy.Threat 5; Obituary "%o was shelled by an RRA Battle Tank.";
 		DropItem "SpiritCore", 255, 2;
 	}
 
@@ -167,9 +167,9 @@ class DBZ_BattleMech : DBZEnemy		// mini-boss: micro-missile salvos, gatling swe
 	Missile:
 		DZMC E 0 A_Jump(128, "Gatling");
 		DZMC E 12 A_FaceTarget;
-		DZMC F 4 Bright { for (int i = 0; i < 4; i++) A_SpawnProjectile("DBZMicroMissile", 80, i % 2 ? 24 : -24, frandom(-30, 30), CMF_AIMDIRECTION, frandom(-12, -4)); }
+		DZMC N 4 Bright { for (int i = 0; i < 4; i++) A_SpawnProjectile("DBZMicroMissile", 80, i % 2 ? 24 : -24, frandom(-30, 30), CMF_AIMDIRECTION, frandom(-12, -4)); }
 		DZMC E 6;
-		DZMC F 4 Bright { for (int i = 0; i < 4; i++) A_SpawnProjectile("DBZMicroMissile", 80, i % 2 ? 24 : -24, frandom(-30, 30), CMF_AIMDIRECTION, frandom(-12, -4)); }
+		DZMC N 4 Bright { for (int i = 0; i < 4; i++) A_SpawnProjectile("DBZMicroMissile", 80, i % 2 ? 24 : -24, frandom(-30, 30), CMF_AIMDIRECTION, frandom(-12, -4)); }
 		DZMC E 12;
 		Goto See;
 	Gatling:
@@ -286,5 +286,14 @@ class DBZ_Enforcer : DBZ_BattleMech		// MAP05: Black's loyalist enforcer, sent t
 	{
 		Tag "RRA Enforcer Commander"; Health 1800; Radius 24; Height 78; Speed 9; Scale 0.9; DBZEnemy.Outfits "DZEN";
 		Obituary "%o was 're-educated' by the Enforcer Commander."; DropItem "SpiritCore", 255, 2;
+	}
+}
+
+class DBZ_NamekAlly : DBZ_RRATraitor		// a Namekian warrior who joins the rebellion against the invasion
+{
+	Default
+	{
+		Tag "Namekian Warrior"; Health 320; Speed 10; DBZEnemy.Outfits "DZNM"; DBZEnemy.Threat 0;
+		Obituary "%o got in the way of a Namekian's ki blast.";
 	}
 }

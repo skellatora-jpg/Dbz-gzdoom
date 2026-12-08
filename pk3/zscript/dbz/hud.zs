@@ -1,10 +1,9 @@
-// DBZScouterHUD: green-glass scouter readout.
-//   bottom-left : animated pilot portrait (helmet in Act 1, bare-headed from MAP05), cracks at low HP
-//   bottom      : segmented HP / armour / ki gauges, dash + jab readiness
-//   bottom-right: weapon name + ammo
-//   centre-right: scouter lock-on (name, threat, power level)
-//   centre      : flashing [! BEAM CHARGE !] when anything is charging a beam at you
-//   top         : boss health bar
+// DBZScouterHUD: the console from raw_sprites/user/hud.png (cut by tools/gen_hudart.py).
+//   bottom console: Dragon Radar (live blips), KI readout + bar, animated pilot portrait (helmet in Act 1),
+//                   power level, dash meter, health, armour, ammo (magazine / reserve) + lit ammo type
+//   top-left : stage + score          top-right: scouter target power + threat
+//   centre   : flashing [! BEAM CHARGE !]          top-centre: boss health bar
+// All positions are in the mock-up's 1344x756 pixel space, scaled to the screen width.
 
 class DBZScouterHUD : BaseStatusBar
 {
@@ -56,138 +55,206 @@ class DBZScouterHUD : BaseStatusBar
 		let p = DBZPlayer(mo);
 		double target = (p && p.bossTarget && p.bossTarget.health > 0) ? double(p.bossTarget.health) / p.bossTarget.SpawnHealth() : 0;
 		shownBoss += (target - shownBoss) * 0.15;
+		if (level.time % 4 == 0) ScanRadar(mo);
 	}
 
-	// ---- pixel-exact drawing helpers: (x, y) in 320x200-style units from an anchor, scaled by screen height
-	const LT = 0; const CT = 1; const RT = 2; const LB = 4; const RB = 6;
-	double sc; int SW, SH;
+	// ---- Dragon Radar contacts, refreshed every 4 tics
+	Array<double> blipX, blipY;
+	Array<int> blipKind;		// 0 enemy, 1 ally, 2 boss
+	const RADAR_RANGE = 1600.0;
 
-	Vector2 P(double x, double y, int an)
+	void ScanRadar(Actor mo)
 	{
-		int ah = an & 3;
-		double bx = ah == 0 ? 0 : ah == 1 ? SW / 2.0 : SW;
-		double by = (an & 4) ? SH : 0;
-		return (bx + x * sc, by + y * sc);
+		blipX.Clear(); blipY.Clear(); blipKind.Clear();
+		let it = ThinkerIterator.Create("DBZEnemy");
+		DBZEnemy e;
+		while (e = DBZEnemy(it.Next()))
+		{
+			if (e.health <= 0) continue;
+			Vector2 d = mo.Vec2To(e);
+			double dist = d.Length();
+			if (dist > RADAR_RANGE) continue;
+			double rel = VectorAngle(d.x, d.y) - mo.angle;
+			double f = dist / RADAR_RANGE;
+			blipX.Push(-sin(rel) * f);
+			blipY.Push(-cos(rel) * f);
+			blipKind.Push(e is "DBZBoss" || e.threat >= 5 ? 2 : (e.bFRIENDLY ? 1 : 0));
+		}
 	}
 
-	void Box(double x, double y, double w, double h, Color c, int an, double alpha = 1.0)
+	// ---- drawing helpers in mock-up pixel space
+	double k; int SW, SH;
+	double X(double x) { return x * k; }
+	double YB(double y) { return SH - (756 - y) * k; }		// bottom console rows
+	double YT(double y) { return y * k; }				// top readouts
+
+	void Rect(double x0, double y0, double x1, double y1, Color c, double alpha = 1.0)
 	{
-		Vector2 p = P(x, y, an);
-		int x0 = int(p.x), y0 = int(p.y), x1 = int(p.x + w * sc), y1 = int(p.y + h * sc);
-		if (x1 <= x0) x1 = x0 + 1;
-		if (y1 <= y0) y1 = y0 + 1;
-		if (alpha >= 1.0) Screen.Clear(x0, y0, x1, y1, c);
-		else Screen.Dim(c, alpha, x0, y0, x1 - x0, y1 - y0);
+		int ix0 = int(x0), iy0 = int(y0), ix1 = max(int(x1), ix0 + 1), iy1 = max(int(y1), iy0 + 1);
+		if (alpha >= 1.0) Screen.Clear(ix0, iy0, ix1, iy1, c);
+		else Screen.Dim(c, alpha, ix0, iy0, ix1 - ix0, iy1 - iy0);
 	}
 
-	void Txt(Font f, String s, double x, double y, int an, int col, double k = 0.6, int align = 0)
+	// text whose cap height is h mock-up pixels; align 0 left, 1 centre, 2 right
+	void Txt(Font f, String s, double x, double y, double h, int col, int align = 0)
 	{
-		double ts = sc * k;
-		Vector2 p = P(x, y, an);
-		double w = f.StringWidth(s) * ts;
-		if (align == 2) p.x -= w; else if (align == 1) p.x -= w / 2;
-		Screen.DrawText(f, col, p.x, p.y, s, DTA_ScaleX, ts, DTA_ScaleY, ts);
+		double sc = h * k / f.GetHeight();
+		double w = f.StringWidth(s) * sc;
+		if (align == 2) x -= w; else if (align == 1) x -= w / 2;
+		Screen.DrawText(f, col, x, y, s, DTA_ScaleX, sc, DTA_ScaleY, sc);
 	}
 
-	void Img(String name, double x, double y, int an, double size)
+	void Pic(String name, double x0, double y0, double x1, double y1)
 	{
 		TextureID t = TexMan.CheckForTexture(name, TexMan.Type_Any);
 		if (!t.IsValid()) return;
-		Vector2 p = P(x, y, an);
-		Screen.DrawTexture(t, false, p.x, p.y, DTA_DestWidthF, size * sc, DTA_DestHeightF, size * sc, DTA_TopOffset, 0, DTA_LeftOffset, 0);
+		Screen.DrawTexture(t, false, x0, y0, DTA_DestWidthF, x1 - x0, DTA_DestHeightF, y1 - y0,
+			DTA_TopOffset, 0, DTA_LeftOffset, 0);
 	}
 
-	void Gauge(double x, double y, int segs, double frac, Color on, Color off, String label)
-	{
-		Txt(SmallFont, label, x - 2, y - 1, LB, Font.CR_GREEN, 0.5, 2);
-		int lit = int(ceil(clamp(frac, 0, 1) * segs - 0.001));
-		for (int i = 0; i < segs; i++)
-			Box(x + i * 5, y, 4, 4, i < lit ? on : off, LB);
-	}
-
-	int lastState;
 	override void Draw(int state, double TicFrac)
 	{
 		Super.Draw(state, TicFrac);
 		lastState = state;		// actual drawing happens in DrawScouter(), called from RenderOverlay
 	}
+	int lastState;
 
 	void DrawScouter()
 	{
 		if (lastState == HUD_None || lastState == HUD_AltHud || automapactive) return;
-		SH = Screen.GetHeight(); SW = Screen.GetWidth(); sc = SH / 200.0;
+		SH = Screen.GetHeight(); SW = Screen.GetWidth(); k = SW / 1344.0;
 		let mo = CPlayer.mo;
 		let p = DBZPlayer(mo);
 		if (!mo) return;
+		bool fullHud = lastState == HUD_StatusBar || lastState == HUD_Fullscreen;
 
-		// ---- scouter glass tint on the right edge
-		Box(-40, 0, 40, 200, Color(40, 255, 120), RT, 0.10);
+		// ================= bottom console
+		Pic("HUDBAR", 0, YB(580), SW, SH);
 
-		// ---- portrait
-		Box(4, -50, 46, 46, Color(0, 20, 10), LB, 0.65);
-		Box(4, -51, 46, 1, Color(60, 230, 120), LB);
-		bool helmet = level.levelnum < 5;
-		Img(String.Format("PF%s%s", helmet ? "H" : "N", faceState), 7, -47, LB, 40);
-		if (mo.health > 0 && mo.health < 25) Img("PFCRK2", 7, -47, LB, 40);
-		else if (mo.health > 0 && mo.health < 50) Img("PFCRK1", 7, -47, LB, 40);
+		// Dragon Radar: sweep line + live contacts (red enemy, yellow ally, big orange boss)
+		double rcx = X(101), rcy = YB(657), rr = 52 * k;
+		double sweep = level.time * 6.0;
+		for (int i = 1; i < 12; i++)
+			Rect(rcx + cos(sweep) * rr * i / 12 - k, rcy - sin(sweep) * rr * i / 12 - k,
+				rcx + cos(sweep) * rr * i / 12 + k, rcy - sin(sweep) * rr * i / 12 + k, Color(120, 255, 120), 0.7);
+		for (int i = 0; i < blipX.Size(); i++)
+		{
+			double bx = rcx + blipX[i] * rr, by = rcy + blipY[i] * rr;
+			double bs = (blipKind[i] == 2 ? 4.5 : 3) * k;
+			Color bc = blipKind[i] == 1 ? Color(255, 230, 60) : (blipKind[i] == 2 ? Color(255, 140, 20) : Color(255, 40, 30));
+			Rect(bx - bs, by - bs, bx + bs, by + bs, bc);
+		}
+		Rect(rcx - 2 * k, rcy - 2 * k, rcx + 2 * k, rcy + 2 * k, Color(255, 255, 255));
 
-		// ---- gauges
-		Box(52, -50, 132, 46, Color(0, 20, 10), LB, 0.6);
-		int arm = GetArmorAmount();
-		Gauge(70, -46, 20, mo.health / 100.0, mo.health < 25 ? Color(255, 60, 40) : Color(80, 255, 120), Color(20, 60, 30), "HP");
-		Txt(SmallFont, String.Format("%d", mo.health), 182, -47, LB, Font.CR_WHITE, 0.6, 2);
-		Gauge(70, -38, 20, arm / 100.0, Color(255, 200, 60), Color(50, 40, 10), "AR");
+		// KI
 		double ki = p ? p.ki : 0;
-		Gauge(70, -30, 20, ki / DBZPlayer.KI_MAX, Color(90, 220, 255), Color(10, 40, 60), "KI");
-		bool dashOk = p && p.dashCooldown <= 0 && p.ki >= DBZPlayer.DASH_COST;
-		bool jabOk = p && p.jabCooldown <= 0;
-		Txt(SmallFont, "DASH", 58, -20, LB, dashOk ? Font.CR_CYAN : Font.CR_DARKGRAY);
-		Txt(SmallFont, "JAB", 90, -20, LB, jabOk ? Font.CR_GOLD : Font.CR_DARKGRAY);
-		int pl = mo.health * 53 + arm * 11 + int(ki) * 7;
-		Txt(SmallFont, String.Format("PWR %d", pl), 116, -20, LB, Font.CR_GREEN);
+		Txt(NewConsoleFont, String.Format("%d%%", int(ki)), X(400), YB(642), 36, Font.CR_CYAN, 2);
+		double kf = ki / DBZPlayer.KI_MAX;
+		Rect(X(234), YB(703), X(401), YB(729), Color(10, 30, 50));
+		Rect(X(236), YB(706), X(236 + 163 * kf), YB(726), Color(80, 220, 255));
+		for (int i = 0; i < 8; i++)		// lightning shimmer on the bar
+		{
+			double lx = X(240 + ((level.time * 7 + i * 23) % 150) * kf);
+			Rect(lx, YB(708 + (i * 7 + level.time) % 14), lx + 3 * k, YB(710 + (i * 7 + level.time) % 14), Color(230, 255, 255));
+		}
 
-		// ---- weapon & ammo
+		// portrait: helmet in Act 1, bare-headed after the mutiny; cracks at low health
+		bool helmet = level.levelnum < 5;
+		Pic(String.Format("PF%s%s", helmet ? "H" : "N", faceState), X(449), YB(610), X(583), YB(745));
+		if (mo.health > 0 && mo.health < 25) Pic("PFCRK2", X(449), YB(610), X(583), YB(745));
+		else if (mo.health > 0 && mo.health < 50) Pic("PFCRK1", X(449), YB(610), X(583), YB(745));
+
+		// power level + dash meter (the RAGE slot)
+		int arm = GetArmorAmount();
+		int pl = mo.health * 53 + arm * 11 + int(ki) * 7 + CPlayer.killcount * 25;
+		Txt(NewConsoleFont, FormatThousands(pl), X(780), YB(656), 40, Font.CR_GREEN, 2);
+		bool dashOk = p && p.dashCooldown <= 0 && p.ki >= DBZPlayer.DASH_COST;
+		Txt(NewSmallFont, "DASH", X(613), YB(719), 15, dashOk ? Font.CR_CYAN : Font.CR_DARKGRAY);
+		double df = p ? (p.dashCooldown > 0 ? 1.0 - p.dashCooldown / 22.0 : min(1.0, p.ki / DBZPlayer.DASH_COST)) : 0;
+		Rect(X(668), YB(724), X(668 + 125 * df), YB(733), dashOk ? Color(80, 230, 255) : Color(230, 90, 40));
+
+		// health / armour
+		Txt(NewConsoleFont, String.Format("%d%%", mo.health), X(1000), YB(642), 30, mo.health < 25 ? Font.CR_RED : Font.CR_ORANGE, 2);
+		Txt(NewConsoleFont, String.Format("%d%%", arm), X(1000), YB(709), 30, Font.CR_GOLD, 2);
+
+		// ammo: magazine / reserve, and light the matching ammo-type button
 		let w = CPlayer.ReadyWeapon;
 		if (w)
 		{
-			Box(-96, -32, 92, 28, Color(0, 20, 10), RB, 0.6);
-			Txt(SmallFont, w.GetTag(), -8, -29, RB, Font.CR_GREEN, 0.6, 2);
-			String am = w.Ammo1 ? String.Format("%d", w.Ammo1.Amount) : "INF";
-			Txt(BigFont, am, -8, -20, RB, w.Ammo1 && w.Ammo1.Amount < w.AmmoUse1 * 3 ? Font.CR_RED : Font.CR_WHITE, 0.7, 2);
+			let dw = DBZWeapon(w);
+			String am;
+			if (w is "DBZKiTorch") am = String.Format("KI %d%%", int(ki));
+			else if (w is "DBZGauntlet") am = "KI FIST";
+			else if (!w.Ammo1) am = dw && dw.magSize > 0 ? String.Format("%d / INF", dw.mag) : "INF";
+			else if (dw && dw.magSize > 0) am = String.Format("%d / %d", dw.mag, w.Ammo1.Amount);
+			else am = String.Format("%d", w.Ammo1.Amount);
+			Txt(NewSmallFont, "AMMO:", X(1068), YB(622), 23, Font.CR_GOLD);
+			bool low = dw && dw.magSize > 0 && dw.mag <= max(1, dw.magSize / 5);
+			Txt(NewSmallFont, am, X(1236), YB(622), 23, low ? Font.CR_RED : Font.CR_GREEN, 2);
+			int slot = 3;		// 0 bullets, 1 plasma, 2 rockets, 3 ki blasts
+			if (w.Ammo1 is "PulseCell" || w.Ammo1 is "DodonShell") slot = 0;
+			else if (w.Ammo1 is "GalickCore") slot = 1;
+			else if (w.Ammo1 is "SpiritCore") slot = 2;
+			double bx0 = slot % 2 ? 1197 : 1065, by0 = slot < 2 ? 659 : 702;
+			Rect(X(bx0), YB(by0), X(bx0 + 125), YB(by0 + 34), Color(255, 210, 60), 0.28);
+			Rect(X(bx0), YB(by0), X(bx0 + 125), YB(by0) + max(1, k * 2), Color(255, 220, 90));
+			Rect(X(bx0), YB(by0 + 34) - max(1, k * 2), X(bx0 + 125), YB(by0 + 34), Color(255, 220, 90));
 		}
 
 		if (!p) return;
 
-		// ---- scouter lock-on
+		// ================= top-left: stage + score
+		Pic("HUDTL", X(52), YT(50), X(326), YT(128));
+		String mapname = level.LevelName;
+		if (mapname.Length() > 22) mapname = mapname.Left(22);
+		Txt(NewSmallFont, String.Format("STAGE %02d: %s", level.levelnum, mapname.MakeUpper()), X(70), YT(64), 20, Font.CR_GREEN);
+		int score = CPlayer.killcount * 100 + CPlayer.itemcount * 250 + CPlayer.secretcount * 1000;
+		Txt(NewSmallFont, String.Format("SCORE: %07d", score), X(70), YT(90), 20, Font.CR_GREEN);
+
+		// ================= top-right: scouter target
+		Pic("HUDTR", X(1019), YT(48), X(1293), YT(128));
 		let t = p.scoutTarget;
 		if (t && t.health > 0)
 		{
 			let e = DBZEnemy(t);
 			int threat = e ? e.threat : 1;
-			int tpl = t.SpawnHealth() * max(threat, 1) * 37 + (level.time % 7) * 3;	// the numbers jitter like a real scouter
-			Box(-122, 70, 116, 31, Color(0, 40, 20), RT, 0.45);
-			Txt(SmallFont, t.GetTag(), -8, 73, RT, t.bFRIENDLY ? Font.CR_CYAN : Font.CR_GREEN, 0.6, 2);
-			String stars = "";
-			for (int i = 0; i < min(threat, 9); i++) stars = stars .. "*";
-			if (t.bFRIENDLY) stars = "ALLY";
-			Txt(SmallFont, "THREAT " .. stars, -8, 82, RT, threat >= 5 ? Font.CR_RED : Font.CR_YELLOW, 0.55, 2);
-			Txt(SmallFont, String.Format("PL %d", tpl), -8, 90, RT, Font.CR_GREEN, 0.55, 2);
-			Box(-122, 99, 116.0 * t.health / max(t.SpawnHealth(), 1), 1, Color(40, 255, 80), RT);
+			int tpl = t.SpawnHealth() * max(threat, 1) * 37 + (level.time % 7) * 3;	// jitters like a real scouter
+			String tn = t.GetTag().MakeUpper();
+			if (tn.Length() > 26) tn = tn.Left(26);
+			Txt(NewSmallFont, tn, X(1275), YT(60), 15, t.bFRIENDLY ? Font.CR_CYAN : Font.CR_GREEN, 2);
+			Txt(NewSmallFont, String.Format("TARGET POWER: %d", tpl), X(1275), YT(76), 18, Font.CR_GREEN, 2);
+			String tl = t.bFRIENDLY ? "ALLY" : threat >= 7 ? "EXTREME" : threat >= 4 ? "HIGH" : threat >= 2 ? "MEDIUM" : "LOW";
+			Txt(NewSmallFont, "THREAT: " .. tl, X(1275), YT(96), 18, t.bFRIENDLY ? Font.CR_CYAN : (threat >= 4 ? Font.CR_RED : Font.CR_YELLOW), 2);
 		}
+		else if ((level.time / 18) % 2 == 0)
+			Txt(NewSmallFont, "SCANNING...", X(1275), YT(80), 15, Font.CR_DARKGREEN, 2);
 
-		// ---- beam warning
+		// ================= beam warning
 		if (p.beamWarnUntil > level.time && (level.time / 4) % 2 == 0)
-			Txt(BigFont, "[! BEAM CHARGE !]", 0, 46, CT, Font.CR_RED, 0.8, 1);
+			Txt(NewConsoleFont, "[! BEAM CHARGE !]", SW / 2, YT(170), 34, Font.CR_RED, 1);
 
-		// ---- boss bar
+		// ================= boss bar
 		let b = p.bossTarget;
 		if (b && b.health > 0)
 		{
-			Box(-102, 6, 204, 10, Color(0, 0, 0), CT, 0.7);
-			Box(-100, 8, 200, 6, Color(120, 0, 20), CT);
-			if (shownBoss > 0.002) Box(-100, 8, 200 * shownBoss, 6, Color(255, 40, 60), CT);
-			Box(-100, 8, 200 * double(b.health) / b.SpawnHealth(), 2, Color(255, 200, 60), CT);
-			Txt(SmallFont, b.GetTag(), 0, 17, CT, Font.CR_GOLD, 0.6, 1);
+			double cx = SW / 2;
+			Rect(cx - X(304), YT(18), cx + X(304), YT(46), Color(0, 0, 0), 0.75);
+			Rect(cx - X(300), YT(22), cx + X(300), YT(42), Color(120, 0, 20));
+			if (shownBoss > 0.002) Rect(cx - X(300), YT(22), cx - X(300) + X(600) * shownBoss, YT(42), Color(255, 40, 60));
+			Rect(cx - X(300), YT(22), cx - X(300) + X(600) * double(b.health) / b.SpawnHealth(), YT(27), Color(255, 210, 60));
+			Txt(NewSmallFont, b.GetTag().MakeUpper(), cx, YT(50), 16, Font.CR_GOLD, 1);
 		}
+	}
+
+	static String FormatThousands(int n)
+	{
+		String s = String.Format("%d", n), res = "";
+		int c = 0;
+		for (int i = s.Length() - 1; i >= 0; i--)
+		{
+			res = s.Mid(i, 1) .. res;
+			if (++c % 3 == 0 && i > 0) res = "," .. res;
+		}
+		return res;
 	}
 }

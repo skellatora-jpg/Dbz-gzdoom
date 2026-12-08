@@ -4,7 +4,7 @@ Legend (see build_maps.LEGEND):  . ground  , out-of-bounds  = road  i indoor  s/
   # B M R C walls   D door   G/V gates (switch K/N)   W/Z gates (boss Q/E death)   L lift   U rock-bridge (switch A)
   X exit switch   J ki-vent   1-9 story triggers   P start
   z scout  h hover-elite  k saibaman  H bruiser  y saiyan-raider  Y saiyan-elite  r RRA rifleman  T traitor(ally)
-  O riot trooper  d recon drone  m battle mech  c civilian  b bazooka  ( proto cyborg  ) enforcer  Q bio-android  E frieza general  < saiyan captain  > berserker  { saiyan king  } demon warlord
+  O riot trooper  d recon drone  m battle mech  c civilian  b bazooka  j dark demon  g namekian ally  ( proto cyborg  ) enforcer  Q bio-android  E frieza general  < saiyan captain  > berserker  { saiyan king  } demon warlord
   + medikit  $ armor  * cells  & shells  @ galick cores  % map weapon  ^ senzu  ? spirit core  ~ ki capsule  ! battle FX
 Links: (area_index, [interior rows], "triple") replaces  fence|wall|fence  between area i and i+1.
 Every map is wrapped in a fence ring + 2-cell walkable out-of-bounds wasteland automatically.
@@ -99,7 +99,7 @@ MAPS = {
   ".::h:::..#...",
   ".:::::J......",
   ".......1..k..",
-  ".P...........",
+  ".P.%.........",
   "......#......",
   "..k......#...",
   ".....+.......",
@@ -176,7 +176,7 @@ MAPS = {
   ".MMMMM......",
   ".MiiiM..r...",
   ".Mi1iD......",
-  ".MPiiM......",
+  ".MPi%M......",
   ".MMMMM..r...",
   "............",
   "..O.....##..",
@@ -229,7 +229,7 @@ MAPS = {
   ".......2......",
   "==============",
   "==============",
-  "..T......d....",
+  "..T..g...d....",
   "....##......h.",
   "..T.##..y.....",
   "........+.....",
@@ -241,7 +241,7 @@ MAPS = {
   "..3...{.....",
   "============",
   "============",
-  ".......MMMM.",
+  "..g....MMMM.",
   "..h....MiiX.",
   ".......MWMM.",
   "....$.......",
@@ -256,7 +256,7 @@ MAPS = {
   "..##..1..##..",
   ".............",
   ".............",
-  ".P..T...z....",
+  ".P.%T...z....",
   "..##.....##..",
   "..##..O..##..",
   "........*....",
@@ -277,12 +277,12 @@ MAPS = {
   "MMMMMMMMMMMM",
   "MiiiiiiiiiiM",
   "Mi3iiiiiiiiX",
-  "MiiiiYiiiiiM",
+  "MiiijYijiiiM",
   "MMMMMWMMMMMM",
   "............",
   "..}.....r...",
   "..........O.",
-  "...z........",
+  "...z....j...",
   "....$.......",
  ], oob=[("top", 4, "^")]),
 ], links=[(0, [4, 5], "..."), (1, [4, 5], ".G.")]),
@@ -295,7 +295,7 @@ MAPS = {
   "...J::::....",
   "....::::....",
   "............",
-  ".P.....d....",
+  ".P.%...d....",
   "..1.........",
   "...ss..y....",
   "...tt....+..",
@@ -309,7 +309,7 @@ MAPS = {
   ".......Q........",
   "................",
   "..#..........#..",
-  "....+......@....",
+  "..g.+...j..@....",
   "................",
  ], oob=[("top", 8, "$")]),
  dict(rows=[
@@ -319,7 +319,7 @@ MAPS = {
   "......MMZMMM",
   "............",
   "............",
-  ".....E......",
+  ".j...E...j..",
   "............",
   "..$......@..",
   "............",

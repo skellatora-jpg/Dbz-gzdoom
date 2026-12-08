@@ -24,12 +24,15 @@ class DBZPlayer : DoomPlayer
 		Player.ForwardMove 1.2, 1.2;
 		Player.SideMove 1.2, 1.2;
 		Player.ViewBob 0.6;
+		Player.StartItem "DBZGauntlet";
 		Player.StartItem "DBZBuster";
-		Player.WeaponSlot 1, "DBZBuster";
-		Player.WeaponSlot 2, "DBZKameBuster";
+		Player.WeaponSlot 1, "DBZGauntlet", "DBZBuster";
+		Player.WeaponSlot 2, "DBZMachinePistol", "DBZKameBuster";
 		Player.WeaponSlot 3, "DBZDodon";
-		Player.WeaponSlot 4, "DBZGalick";
+		Player.WeaponSlot 4, "DBZLaserRifle", "DBZGalick";
 		Player.WeaponSlot 5, "DBZSpiritLauncher";
+		Player.WeaponSlot 6, "DBZGatling";
+		Player.WeaponSlot 7, "DBZKiTorch";
 	}
 
 	override void PostBeginPlay()

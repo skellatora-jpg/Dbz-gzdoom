@@ -83,7 +83,7 @@ class DBZ_Saibaman : DBZEnemy			// zig-zag rusher, leaping lunge, detonates if k
 	Default
 	{
 		Tag "Bio-Saibaman"; Health 60; Radius 14; Height 44; Speed 14; PainChance 160; Mass 60; Damage 3;
-		SeeSound "dbz/saiba"; ActiveSound "dbz/saiba"; DBZEnemy.Threat 1; Scale 0.62;
+		SeeSound "dbz/saiba"; ActiveSound "dbz/saiba"; DBZEnemy.Threat 1; Scale 0.72;
 		Obituary "%o was ambushed by a Saibaman."; BloodColor "Green";
 	}
 	void Zigzag()

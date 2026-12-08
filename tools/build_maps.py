@@ -58,7 +58,9 @@ LEGEND = {
     "}": dict(kind="thing", type=25018, special=11, args=[12, 32], boss=True),   # Demon Warlord
     "(": dict(kind="thing", type=25020, special=11, args=[12, 32], boss=True),   # Prototype Cyborg
     ")": dict(kind="thing", type=25021, special=11, args=[12, 32], boss=True),   # RRA Enforcer
-    "b": dict(kind="thing", type=25019),                                         # bazooka trooper
+    "b": dict(kind="thing", type=25019),
+    "j": dict(kind="thing", type=25022),                                         # dark demon
+    "g": dict(kind="thing", type=25023, angle=0),                                # namekian ally                                         # bazooka trooper
     "+": dict(kind="thing", type=25200), "$": dict(kind="thing", type=25201), "*": dict(kind="thing", type=25202),
     "&": dict(kind="thing", type=25203), "@": dict(kind="thing", type=25204), "%": dict(kind="thing", type=25210),
     "^": dict(kind="thing", type=25205), "?": dict(kind="thing", type=25206), "~": dict(kind="thing", type=25207),
