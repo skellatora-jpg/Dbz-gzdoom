@@ -1,0 +1,285 @@
+#!/usr/bin/env python3
+"""Import the hand-picked character sheets in raw_sprites/user/ into the game.
+
+turnaround.png and actions.png: 16x9 grids of 84px cells, 18 characters (left block = cols 0-7,
+right block = cols 8-15), 8 frames each.
+  turnaround: the 8 Doom rotations in order (front, front-left, left, back-left, back, back-right, right, front-right)
+  actions, left-block characters:  stance, stance, side, charge, aura, fire, fire, lying dead
+  actions, right-block characters: stance, stance, hurt, hurt, falling, lying, lying, lying (smoking)
+Walk frames A-D become full 8-rotation sprites; attack/pain/death frames are front-facing.
+"""
+import os, sys
+from collections import deque
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, ".."))
+RAW = os.path.join(ROOT, "raw_sprites", "user")
+PK3 = os.path.join(ROOT, "pk3")
+OUT = os.path.join(PK3, "usersprites")
+SPR = os.path.join(PK3, "sprites")
+CELL = 84
+
+# sprite name -> (block 'L'/'R', row 0-8, base sprite whose placeholder sets the in-world size)
+CAST = {
+    # Frieza Force troopers
+    "DZSC": ("R", 4, "DZSC"),   # green reptilian trooper
+    "DZX1": ("R", 6, "DZSC"),   # blue horned trooper (scout variant)
+    "DZX2": ("R", 8, "DZSC"),   # purple trooper (scout variant)
+    "DZX3": ("L", 6, "DZSC"),   # green lizard trooper (scout variant)
+    "DZHV": ("L", 7, "DZHV"),   # orange elite (hover-jet)
+    "DZX4": ("R", 7, "DZHV"),   # caped beaked elite (hover variant)
+    "DZBR": ("L", 8, "DZBR"),   # red horned brute (heavy bruiser)
+    # rogue Saiyans
+    "DZSR": ("L", 0, "DZSR"),   # low-class raider
+    "DZY1": ("L", 1, "DZSR"),   # raider, green armour + headband
+    "DZY2": ("L", 4, "DZSR"),   # raider, green armour + scouter
+    "DZY3": ("R", 3, "DZSR"),   # raider, female
+    "DZY4": ("R", 1, "DZSR"),   # raider, navy armour
+    "DZY5": ("R", 2, "DZSR"),   # raider, long hair
+    "DZSE": ("L", 2, "DZSE"),   # elite commander (prince armour)
+    "DZY6": ("R", 0, "DZSE"),   # elite, long-haired caped
+    "DZY7": ("L", 3, "DZSE"),   # elite, wild-haired berserker
+    "DZX5": ("L", 5, "DZHV"),   # green-haired caped officer (hover variant)
+    "DZX6": ("R", 5, "DZBR"),   # purple horned brute (bruiser variant)
+}
+
+RRA = {             # sprite: (row, in-world height or placeholder to match)
+    "DZRF": (0, "DZRF"),    # RRA rifleman
+    "DZBZ": (1, "DZRF"),    # RRA bazooka trooper
+    "DZRT": (2, "DZRT"),    # riot trooper (black gas-mask armour)
+    "DZTR": (3, "DZTR"),    # rebel: red-beret trooper with a cyan plasma rifle
+    "DZR4": (4, "DZTR"),    # rebel variant: red-scarf officer
+    "DZR5": (5, "DZRF"),    # rifleman variant: greatcoat officer
+    "DZCB": (6, 124),       # boss: prototype power-armour cyborg (MAP02)
+    "DZEN": (7, 128),       # boss: power-armour Enforcer (MAP05)
+}
+
+CIV = {             # civilians.png: stance, walk, panic, run, cower, cower, falling, down
+    "DZC1": (0, "DZC1"),    # farmer with a hoe
+    "DZC2": (1, "DZC1"),    # young woman with a satchel
+    "DZC3": (2, "DZC1"),    # lab-coat scientist
+    "DZC4": (3, "DZC1"),    # woman in an apron
+}
+RRA_FRAMES = dict(E=9, M=9, F=10, N=11, G=12, H=13, I=14, J=14, K=15, L=15)
+CIV_FRAMES = dict(E=8, F=8, M=10, N=11, G=12, H=13, I=14, J=14, K=15, L=15)
+GRIDS = [("rra.png", 8, RRA, RRA_FRAMES), ("civilians.png", 4, CIV, CIV_FRAMES)]
+
+# bosses.png: 6 rows of 84x126 cells. cols 0-6 = rotations 1-7 (8 is mirrored from 2);
+# cols 7-15 = stance, ready, charge, orb, fire, special attack, hurt, falling, defeated
+BOSS_CELL_H = 126
+BOSSES = {          # sprite: (row, in-world height)
+    "DZK1": (0, 128),   # Saiyan King (red cape)
+    "DZGN": (1, 124),   # Frieza Force Elite General
+    "DZK2": (2, 140),   # Legendary Berserker
+    "DZAN": (3, 132),   # Bio-Android Black (silver cyborg)
+    "DZK3": (4, 144),   # Demon Warlord
+    "DZK4": (5, 120),   # Saiyan Vanguard Captain
+}
+
+TEXDEFS = []
+
+
+def cell(sheet, block, row, i, ch=CELL):
+    col = (0 if block == "L" else 8) + i
+    return sheet.crop((col * CELL, row * ch, (col + 1) * CELL, (row + 1) * ch))
+
+
+def cutout(im):
+    """Remove the noisy grey studio background: flood from the border through low-saturation
+    mid-grey pixels, stopping at the dark ink outlines, then keep the main figure + nearby bits."""
+    a = np.asarray(im.convert("RGB")).astype(int)
+    h, w, _ = a.shape
+    mx, mn = a.max(2), a.min(2)
+    lum = a.mean(2)
+    bgish = ((mx - mn) < 27) & (lum > 60) & (lum < 174)
+    bg = np.zeros((h, w), bool)
+    q = deque()
+    for x in range(w):
+        for y in (0, h - 1):
+            if bgish[y, x]: bg[y, x] = True; q.append((y, x))
+    for y in range(h):
+        for x in (0, w - 1):
+            if bgish[y, x] and not bg[y, x]: bg[y, x] = True; q.append((y, x))
+    while q:
+        y, x = q.popleft()
+        for ny, nx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+            if 0 <= ny < h and 0 <= nx < w and not bg[ny, nx] and bgish[ny, nx]:
+                bg[ny, nx] = True; q.append((ny, nx))
+    # peel the soft grey shadow halo hugging the figure (2 passes)
+    halo = ((mx - mn) < 32) & (lum > 48) & (lum < 182)
+    for _ in range(2):
+        nb = np.zeros((h, w), bool)
+        nb[1:] |= bg[:-1]; nb[:-1] |= bg[1:]; nb[:, 1:] |= bg[:, :-1]; nb[:, :-1] |= bg[:, 1:]
+        bg |= nb & halo
+    fg = ~bg
+    fg[:, :3] = False; fg[:, -3:] = False      # cell seams / sheet-edge junk
+    # connected components
+    lab = np.zeros((h, w), int); comps = []
+    for y in range(h):
+        for x in range(w):
+            if fg[y, x] and not lab[y, x]:
+                n = len(comps) + 1; lab[y, x] = n; q = deque([(y, x)]); pts = []
+                while q:
+                    cy, cx = q.popleft(); pts.append((cy, cx))
+                    for ny, nx in ((cy + 1, cx), (cy - 1, cx), (cy, cx + 1), (cy, cx - 1)):
+                        if 0 <= ny < h and 0 <= nx < w and fg[ny, nx] and not lab[ny, nx]:
+                            lab[ny, nx] = n; q.append((ny, nx))
+                comps.append(pts)
+    if not comps:
+        return None
+    main = max(comps, key=len)
+    ys = [p[0] for p in main]; xs = [p[1] for p in main]
+    y0, y1, x0, x1 = min(ys) - 8, max(ys) + 8, min(xs) - 14, max(xs) + 14
+    keep = np.zeros((h, w), bool)
+    for pts in comps:
+        if len(pts) < 30 and pts is not main: continue
+        cy = sum(p[0] for p in pts) / len(pts); cx = sum(p[1] for p in pts) / len(pts)
+        if pts is not main:                        # drop drifting grey/tan smoke puffs, keep glows & flashes
+            px = np.array([a[p] for p in pts]); sat = (px.max(1) - px.min(1)).mean(); lm = px.mean()
+            if sat < 60 and lm < 200: continue
+        if pts is main or (y0 <= cy <= y1 and x0 <= cx <= x1):
+            for p in pts: keep[p] = True
+    # trim the 1px grey fringe hugging the outline
+    out = np.zeros((h, w, 4), np.uint8)
+    out[..., :3] = a; out[..., 3] = np.where(keep, 255, 0)
+    img = Image.fromarray(out, "RGBA")
+    return img
+
+
+def tilt(img, deg):
+    """Lean a figure backwards about its feet (synth pain / falling frames)."""
+    b = img.getbbox()
+    if not b: return img
+    pad = Image.new("RGBA", (img.width * 2, img.height * 2))
+    pad.paste(img, (img.width // 2, img.height // 2))
+    cx = img.width // 2 + (b[0] + b[2]) / 2; cy = img.height // 2 + b[3]
+    return pad.rotate(deg, resample=Image.NEAREST, center=(cx, cy))
+
+
+def add_blast(img, color=(255, 240, 160)):
+    """Firing frame for characters drawn without one: a bright ki burst at the leading hand."""
+    b = img.getbbox()
+    out = img.copy()
+    if not b: return out
+    glow = Image.new("RGBA", img.size)
+    d = ImageDraw.Draw(glow)
+    x = b[2] - 2; y = b[1] + (b[3] - b[1]) * 0.42
+    for r, al in ((11, 90), (8, 160), (5, 255)):
+        c = color if r > 5 else (255, 255, 255)
+        d.ellipse((x - r, y - r, x + r, y + r), fill=c + (al,))
+    out.alpha_composite(glow)
+    return out
+
+
+def emit(name, img, scale, bob=0):
+    """Save a frame and register it as a hi-res TEXTURES sprite anchored at the cell centre / feet."""
+    os.makedirs(OUT, exist_ok=True)
+    full = img
+    b = full.getbbox()
+    if not b:
+        return
+    crop = full.crop(b)
+    path = os.path.join(OUT, name + ".png")
+    crop.save(path)
+    ox = full.width // 2 - b[0]
+    oy = b[3] - b[1] - 1 + bob
+    TEXDEFS.append(f'sprite {name}, {crop.width}, {crop.height} {{ XScale {scale:.4f} YScale {scale:.4f} '
+                   f'Offset {ox}, {oy} Patch "usersprites/{name}.png", 0, 0 }}')
+
+
+def main():
+    turn = Image.open(os.path.join(RAW, "turnaround.png")).convert("RGB")
+    act = Image.open(os.path.join(RAW, "actions.png")).convert("RGB")
+    replaced = set()
+    heights = {}
+    for _, _, base in CAST.values():      # read placeholder heights before any are deleted
+        ref = os.path.join(SPR, base + "A0.png")
+        heights[base] = Image.open(ref).height if os.path.exists(ref) else heights.get(base, 110)
+    for base in ("DZRF", "DZRT", "DZTR", "DZC1"):
+        ref = os.path.join(SPR, base + "A0.png")
+        if os.path.exists(ref): heights[base] = Image.open(ref).height
+    for name, (block, row, base) in CAST.items():
+        rots = [cutout(cell(turn, block, row, i)) for i in range(8)]
+        acts = [cutout(cell(act, block, row, i)) for i in range(8)]
+        stance = acts[0]
+        # in-world height = the procedural placeholder's height (keeps hitboxes and scale tuned)
+        world = heights[base]
+        sb = rots[0].getbbox()
+        scale = (sb[3] - sb[1]) / world
+        for letter, bob in (("A", 0), ("B", 0), ("C", 2), ("D", 0)):
+            for r in range(8):
+                src = rots[r]
+                emit(f"{name}{letter}{r + 1}", src, scale, bob if letter != "B" else 0)
+        if block == "L":
+            fr = dict(E=acts[3], M=acts[4], F=acts[5], G=tilt(stance, 10), H=tilt(stance, 30),
+                      I=tilt(stance, 60), J=acts[7], K=acts[7], L=acts[7])
+        else:
+            fr = dict(E=stance, M=stance, F=add_blast(acts[1]), G=acts[2], H=acts[2], I=acts[3],
+                      J=acts[4], K=acts[5], L=acts[7])
+        for letter, im in fr.items():
+            emit(f"{name}{letter}0", im, scale)
+        replaced.add(name)
+        # the procedural placeholder frames are superseded (rot-0 lumps would clash with rotations)
+        for f in os.listdir(SPR):
+            if f[:4] == name and f.endswith(".png"):
+                os.remove(os.path.join(SPR, f))
+    boss = Image.open(os.path.join(RAW, "bosses.png")).convert("RGB")
+    for name, (row, world) in BOSSES.items():
+        c = [cutout(boss.crop((i * CELL, row * BOSS_CELL_H, (i + 1) * CELL, (row + 1) * BOSS_CELL_H))) for i in range(16)]
+        rots = c[:7] + [c[1].transpose(Image.FLIP_LEFT_RIGHT)]
+        sb = c[0].getbbox()
+        scale = (sb[3] - sb[1]) / world
+        for letter, bob in (("A", 0), ("B", 0), ("C", 2), ("D", 0)):
+            for r in range(8):
+                emit(f"{name}{letter}{r + 1}", rots[r], scale, bob)
+        fr = dict(E=c[9], M=c[10], F=c[11], N=c[12], G=c[13], H=c[13], I=c[14], J=c[14], K=c[15], L=c[15])
+        for letter, im in fr.items():
+            emit(f"{name}{letter}0", im, scale)
+        replaced.add(name)
+        for f in os.listdir(SPR):
+            if f[:4] == name and f.endswith(".png"):
+                os.remove(os.path.join(SPR, f))
+    # grid sheets: N rows x 16 cols; cols 0-7 = rotations 1-8, cols 8-15 = actions (see GRIDS)
+    for fname, nrows, cast, fmap in GRIDS:
+        sheet = Image.open(os.path.join(RAW, fname)).convert("RGB")
+        rh = sheet.height / nrows
+        for name, (row, world) in cast.items():
+            if isinstance(world, str):
+                world = heights.get(world) or Image.open(os.path.join(SPR, world + "A0.png")).height
+            c = [cutout(sheet.crop((i * CELL - (26 if i == 15 else 0), round(row * rh), (i + 1) * CELL, round((row + 1) * rh)))) for i in range(16)]
+            sb = c[0].getbbox()
+            scale = (sb[3] - sb[1]) / world
+            for letter, bob in (("A", 0), ("B", 0), ("C", 2), ("D", 0)):
+                for r in range(8):
+                    emit(f"{name}{letter}{r + 1}", c[r], scale, bob)
+            for letter, idx in fmap.items():
+                emit(f"{name}{letter}0", c[idx], scale)
+            replaced.add(name)
+            for f in os.listdir(SPR):
+                if f[:4] == name and f.endswith(".png"):
+                    os.remove(os.path.join(SPR, f))
+    with open(os.path.join(PK3, "textures.usersprites"), "w") as f:
+        f.write("// generated by tools/import_sheets.py from raw_sprites/user/\n" + "\n".join(TEXDEFS) + "\n")
+    bm = os.path.join(PK3, "gldefs.brightmaps")
+    if os.path.exists(bm):
+        keep = [l for l in open(bm).read().splitlines()
+                if not (l.startswith("brightmap sprite") and l.split()[2][:4] in replaced)]
+        open(bm, "w").write("\n".join(keep) + "\n")
+    print(f"user sheets: {len(replaced)} characters, {len(TEXDEFS)} frames")
+
+
+if __name__ == "__main__":
+    if "--preview" in sys.argv:
+        turn = Image.open(os.path.join(RAW, "turnaround.png")).convert("RGB")
+        act = Image.open(os.path.join(RAW, "actions.png")).convert("RGB")
+        sheet = Image.new("RGBA", (16 * 90, 18 * 90), (40, 120, 200, 255))
+        for k, (name, (block, row, _)) in enumerate(CAST.items()):
+            for i in range(8):
+                for j, sh in enumerate((turn, act)):
+                    c = cutout(cell(sh, block, row, i))
+                    if c: sheet.alpha_composite(c, ((j * 8 + i) * 90, k * 90))
+        sheet.save(sys.argv[-1])
+    else:
+        main()

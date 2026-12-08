@@ -14,7 +14,7 @@ def run(script):
 
 
 def main():
-    for s in ("gen_textures.py", "gen_sfx.py", "gen_sprites.py", "gen_hud.py", "sprite_tools.py", "gen_ai_sprites.py", "build_maps.py"):
+    for s in ("gen_textures.py", "gen_sfx.py", "gen_sprites.py", "gen_hud.py", "sprite_tools.py", "gen_ai_sprites.py", "import_sheets.py", "build_maps.py"):
         run(s)
     os.makedirs(DIST, exist_ok=True)
     out = os.path.join(DIST, "dbz_boltgun.pk3")

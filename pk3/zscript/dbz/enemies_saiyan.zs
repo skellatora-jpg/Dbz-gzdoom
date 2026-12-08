@@ -6,6 +6,7 @@ class DBZ_SaiyanRaider : DBZEnemy		// ground sprints <-> flight, 3-4 rapid blink
 
 	Default
 	{
+		DBZEnemy.Outfits "DZSR DZY1 DZY2 DZY3 DZY4 DZY5";
 		Tag "Low-Class Saiyan Raider"; Health 170; Radius 16; Height 56; Speed 12; PainChance 90; Mass 150; Damage 4;
 		SeeSound "dbz/scouter"; DBZEnemy.Threat 3;
 		Obituary "%o got Z-vanished by a Saiyan Raider."; DropItem "GalickCore", 64, 10;
@@ -54,6 +55,7 @@ class DBZ_SaiyanElite : DBZEnemy		// hovers, 1.2s telegraphed beam, golden enrag
 
 	Default
 	{
+		DBZEnemy.Outfits "DZSE DZY6 DZY7";
 		Tag "Saiyan Elite Commander"; Health 650; Radius 18; Height 60; Speed 9; PainChance 30; Mass 300;
 		+FLOAT; +NOGRAVITY; FloatSpeed 4; SeeSound "dbz/powerup"; DBZEnemy.Threat 4;
 		Obituary "%o was vaporised by a Saiyan Elite's beam."; DropItem "GalickCore", 200, 20;

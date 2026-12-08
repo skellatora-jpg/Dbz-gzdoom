@@ -13,8 +13,12 @@ class DBZEnemy : Actor
 	double bobPhase;
 	int beamCharge;
 	Actor aura;
+	String outfits;			// space-separated sprite names; one is picked per spawn
+	SpriteID stateSpr, outfitSpr;
+	bool hasOutfit;
 
 	property Threat: threat;
+	property Outfits: outfits;
 
 	Default
 	{
@@ -31,6 +35,17 @@ class DBZEnemy : Actor
 	{
 		Super.PostBeginPlay();
 		bobPhase = frandom(0, 360);
+		if (outfits.Length())
+		{
+			Array<String> o;
+			outfits.Split(o, " ", TOK_SKIPEMPTY);
+			if (o.Size())
+			{
+				SpriteID pick = GetSpriteIndex(o[random(0, o.Size() - 1)]);
+				stateSpr = SpawnState.sprite;
+				if (pick != stateSpr) { outfitSpr = pick; hasOutfit = true; sprite = outfitSpr; }
+			}
+		}
 	}
 
 	override int DamageMobj(Actor inflictor, Actor source, int damage, Name mod, int flags, double angle)
@@ -58,6 +73,7 @@ class DBZEnemy : Actor
 		Super.Tick();
 		if (bDestroyed) return;
 		if (flashTics > 0 && --flashTics == 0) translation = savedTrans;
+		if (hasOutfit && sprite == stateSpr) sprite = outfitSpr;		// same frames, different character art
 		if (bFLOAT && bNOGRAVITY && health > 0)
 			vel.z += sin(level.time * 6 + bobPhase) * 0.06;
 	}
@@ -321,5 +337,19 @@ class DBZMicroMissile : DBZEnemyShot
 	{
 	Spawn: DZP6 AB 2 Bright { A_SeekerMissile(1, 2); Spawn("DBZSmoke", pos); } Loop;
 	Death: DZEX A 2 Bright A_Explode(24, 64, 0); DZEX BCDE 3 Bright; Stop;
+	}
+}
+
+// Sprite names used only through outfits must appear in some state to be registered with the engine.
+class DBZSpriteRegistry : Actor
+{
+	States
+	{
+	Spawn:
+		DZX1 A 0; DZX2 A 0; DZX3 A 0; DZX4 A 0; DZX5 A 0; DZX6 A 0;
+		DZY1 A 0; DZY2 A 0; DZY3 A 0; DZY4 A 0; DZY5 A 0; DZY6 A 0; DZY7 A 0;
+		DZK1 A 0; DZK2 A 0; DZK3 A 0; DZK4 A 0; DZC2 A 0; DZC3 A 0; DZC4 A 0;
+		DZR4 A 0; DZR5 A 0; DZCB A 0; DZEN A 0;
+		Stop;
 	}
 }

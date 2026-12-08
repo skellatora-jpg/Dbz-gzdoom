@@ -35,7 +35,7 @@ LEGEND = {
     # movers
     "D": dict(kind="door", tex="DBDOOR1"),
     "G": dict(kind="gate", tag=10, tex="DBGATE1", by="K"), "V": dict(kind="gate", tag=11, tex="DBGATE1", by="N"),
-    "W": dict(kind="gate", tag=12, tex="DBGATE1", by="Q"), "Z": dict(kind="gate", tag=13, tex="DBGATE1", by="E"),
+    "W": dict(kind="gate", tag=12, tex="DBGATE1", by="boss"), "Z": dict(kind="gate", tag=13, tex="DBGATE1", by="E"),
     "L": dict(kind="lift", h=144, tex="DBLIFT"),
     "U": dict(kind="mover", tag=20, h=168, drop=168, by="A", ftex="DBRFLR", wall="DBRCAN1"),
     # switches (void walls with a usable face)
@@ -52,6 +52,13 @@ LEGEND = {
     "O": dict(kind="thing", type=25009), "d": dict(kind="thing", type=25010), "m": dict(kind="thing", type=25011),
     "c": dict(kind="thing", type=25012), "Q": dict(kind="thing", type=25013, special=11, args=[12, 32], boss=True),
     "E": dict(kind="thing", type=25014, special=11, args=[13, 32], boss=True),
+    "<": dict(kind="thing", type=25015, special=11, args=[12, 32], boss=True),   # Saiyan Vanguard Captain
+    ">": dict(kind="thing", type=25016, special=11, args=[12, 32], boss=True),   # Legendary Berserker
+    "{": dict(kind="thing", type=25017, special=11, args=[12, 32], boss=True),   # Saiyan King
+    "}": dict(kind="thing", type=25018, special=11, args=[12, 32], boss=True),   # Demon Warlord
+    "(": dict(kind="thing", type=25020, special=11, args=[12, 32], boss=True),   # Prototype Cyborg
+    ")": dict(kind="thing", type=25021, special=11, args=[12, 32], boss=True),   # RRA Enforcer
+    "b": dict(kind="thing", type=25019),                                         # bazooka trooper
     "+": dict(kind="thing", type=25200), "$": dict(kind="thing", type=25201), "*": dict(kind="thing", type=25202),
     "&": dict(kind="thing", type=25203), "@": dict(kind="thing", type=25204), "%": dict(kind="thing", type=25210),
     "^": dict(kind="thing", type=25205), "?": dict(kind="thing", type=25206), "~": dict(kind="thing", type=25207),
@@ -347,6 +354,9 @@ class MapBuild:
         boss_chars = {ch for _, _, ch in self.things if self.L[ch].get("boss")}
         for sd in self.sectors:
             by = sd["spec"].get("by")
+            if by == "boss":
+                if not boss_chars: errs.append(f"{sd['char']} (tag {sd['tag']}) needs a boss on the map")
+                continue
             if by and by not in boss_chars and not any(self.grid[r][c] == by for r in range(self.H) for c in range(self.W)):
                 errs.append(f"{sd['char']} (tag {sd['tag']}) has no opener {by!r}")
         opened = set()

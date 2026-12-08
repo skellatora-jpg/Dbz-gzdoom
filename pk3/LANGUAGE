@@ -52,7 +52,12 @@ DBZ_RADIO_4 = "SGT. KOVAC (TRAITOR)|Ha! Dashed a Saibaman flat. These ki boots a
 DBZ_RADIO_5 = "RADIO|...Frieza Force pods inbound, grid seven... loyalist armour pulling back...";
 
 // Boss victories
-DBZ_MAP04_8 = "RIBBON-7|The Commander's down. Black built that thing out of our own people... I'm done taking his orders.";
-DBZ_MAP07_9 = "LT. MIRA (TRAITOR)|The Battle Jacket's scrap! Gate's open, push for the Spire!";
+DBZ_MAP04_8 = "RIBBON-7|They kept a Saiyan in a cage down here and drained him for ki. No wonder he went berserk. Black did this... I'm done taking his orders.";
+DBZ_MAP07_9 = "LT. MIRA (TRAITOR)|The Battle Jacket's scrap! One less tin can on the terrace!";
+DBZ_MAP07_8 = "LT. MIRA (TRAITOR)|The Demon Warlord is down! Inner gate's open - push for the Spire!";
 DBZ_MAP08_8 = "LT. MIRA (TRAITOR)|Black's android shell is breaking apart! The General's chamber is open!";
 DBZ_MAP08_9 = "RIBBON-7|...Not bad for an Earthling soldier, huh? Mira, bring everyone home.";
+DBZ_MAP03_8 = "SGT. KOVAC|You dropped a Saiyan captain. With a rifle. The boys back at base will never believe it.";
+DBZ_MAP06_8 = "LT. MIRA (TRAITOR)|The Saiyan King has fallen! Without him the vanguard is scattering - convoy gate is open!";
+DBZ_MAP02_9 = "RIBBON-7|A prototype cyborg guarding a 'supply depot'... built from one of those capsule people. Black, what have you done?";
+DBZ_MAP05_9 = "LT. MIRA (TRAITOR)|The Enforcer is down! That's Black's last leash on Sector Red - the bunker is open!";

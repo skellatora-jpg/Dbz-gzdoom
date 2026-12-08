@@ -5,6 +5,7 @@ class DBZ_FriezaScout : DBZEnemy		// 3-round magenta bursts, strafes
 {
 	Default
 	{
+		DBZEnemy.Outfits "DZSC DZX1 DZX2 DZX3";
 		Tag "Frieza Scout Trooper"; Health 45; Radius 16; Height 56; Speed 9; PainChance 200; Mass 100;
 		SeeSound "dbz/scouter"; ActiveSound "dbz/scouter"; DBZEnemy.Threat 1;
 		Obituary "%o was cut down by a Frieza Scout Trooper.";
@@ -33,6 +34,7 @@ class DBZ_HoverElite : DBZEnemy			// jet hover, angled spreads, spirals down in 
 {
 	Default
 	{
+		DBZEnemy.Outfits "DZHV DZX4 DZX5";
 		Tag "Hover-Jet Elite"; Health 110; Radius 16; Height 56; Speed 8; PainChance 120; Mass 120;
 		+FLOAT; +NOGRAVITY; FloatSpeed 4; SeeSound "dbz/scouter"; DBZEnemy.Threat 2;
 		Obituary "%o was strafed by a Hover-Jet Elite.";
@@ -117,6 +119,7 @@ class DBZ_HeavyBruiser : DBZEnemy		// telegraphed ground-pound shockwave ring + 
 {
 	Default
 	{
+		DBZEnemy.Outfits "DZBR DZX6";
 		Tag "Frieza Heavy Bruiser"; Health 480; Radius 24; Height 72; Speed 7; PainChance 40; Mass 600;
 		Scale 0.95; SeeSound "dbz/grunt"; DBZEnemy.Threat 3; +MISSILEMORE;
 		Obituary "%o was flattened by a Heavy Bruiser."; DropItem "DodonShell", 160, 8;

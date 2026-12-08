@@ -6,21 +6,12 @@ class DBZBoss : DBZEnemy
 	bool phase2, transforming;
 	int pat;
 	double spin;
-	SpriteID spr1, spr2;
 
 	Default
 	{
 		+BOSS; +DONTMORPH; +NORADIUSDMG; +NOTARGET; +MISSILEMORE; +MISSILEEVENMORE; +FLOAT; +NOGRAVITY;
 		+NOINFIGHTING; PainChance 8; Mass 5000; FloatSpeed 5; Scale 0.9; DBZEnemy.Threat 9;
 		PainSound "dbz/grunt"; DeathSound "dbz/boomfar";
-	}
-
-	virtual void SetupSprites() {}
-
-	override void PostBeginPlay()
-	{
-		Super.PostBeginPlay();
-		SetupSprites();
 	}
 
 	override int DamageMobj(Actor inflictor, Actor source, int damage, Name mod, int flags, double angle)
@@ -41,7 +32,6 @@ class DBZBoss : DBZEnemy
 	{
 		Super.Tick();
 		if (bDestroyed) return;
-		if (phase2 && sprite == spr1) sprite = spr2;		// same frames, powered-up artwork
 		if (health > 0 && level.time % 10 == 0) WarnPlayersBoss();
 	}
 
@@ -86,10 +76,9 @@ class DBZ_BioAndroid : DBZBoss		// MAP04 — the RRA's own Bio-Android commander
 {
 	Default
 	{
-		Tag "Bio-Android Commander"; Health 2600; Radius 28; Height 80; Speed 10; SeeSound "dbz/powerup";
+		Tag "Bio-Android Black"; Health 2600; Radius 28; Height 80; Speed 10; SeeSound "dbz/powerup";
 		Obituary "%o was absorbed by the Bio-Android.";
 	}
-	override void SetupSprites() { spr1 = GetSpriteIndex('DZAN'); spr2 = GetSpriteIndex('DZA2'); }
 
 	States
 	{
@@ -146,13 +135,13 @@ class DBZ_BioAndroid : DBZBoss		// MAP04 — the RRA's own Bio-Android commander
 		Goto See;
 	Barrage:	// phase 2: aimed gapped rings in quick succession
 		DZAN M 12 A_FaceTarget;
-		DZAN F 6 Bright Ring("DBZOrbRed", 24, 44, angle + 180, 40);
-		DZAN F 6 Bright Ring("DBZOrbGold", 24, 44, angle + 165, 40);
-		DZAN F 6 Bright Ring("DBZOrbRed", 24, 44, angle + 195, 40);
+		DZAN N 6 Bright Ring("DBZOrbRed", 24, 44, angle + 180, 40);
+		DZAN N 6 Bright Ring("DBZOrbGold", 24, 44, angle + 165, 40);
+		DZAN N 6 Bright Ring("DBZOrbRed", 24, 44, angle + 195, 40);
 		DZAN E 16;
 		Goto See;
 	Transform:
-		DZAN M 70 { TransformFX("DBZAuraGold"); A_SetSpeed(14); }
+		DZAN N 70 { TransformFX("DBZAuraGold"); A_SetSpeed(14); }
 		DZAN M 0 { transforming = false; }
 		Goto See;
 	Pain:  DZAN G 6 { ClearBeam(); A_Pain(); } Goto See;
@@ -176,7 +165,6 @@ class DBZ_FriezaGeneral : DBZBoss		// MAP08 — the Frieza Force's elite general
 		Tag "Frieza Force Elite General"; Health 3400; Radius 24; Height 72; Speed 12; SeeSound "dbz/scouter";
 		Obituary "%o got death-beamed by the Elite General.";
 	}
-	override void SetupSprites() { spr1 = GetSpriteIndex('DZGN'); spr2 = GetSpriteIndex('DZG2'); }
 
 	States
 	{
@@ -221,13 +209,13 @@ class DBZ_FriezaGeneral : DBZBoss		// MAP08 — the Frieza Force's elite general
 		}
 		Loop;
 	DBFire:
-		DZGN F 6 Bright FireBeam(22, "DBZBeamSegRed", Color(0xFF40C0), 10);
+		DZGN N 6 Bright FireBeam(22, "DBZBeamSegRed", Color(0xFF40C0), 10);
 		DZGN E 0 { pat++; if (pat < 3) return ResolveState("DBLoop"); return ResolveState(null); }
 		DZGN E 14;
 		Goto See;
 	Homing:
 		DZGN M 12 A_FaceTarget;
-		DZGN F 4 Bright { for (int i = 0; i < (phase2 ? 8 : 5); i++) A_SpawnProjectile("DBZHomingOrb", 44, 0, frandom(-70, 70), CMF_AIMDIRECTION, frandom(-25, -5)); }
+		DZGN N 4 Bright { for (int i = 0; i < (phase2 ? 8 : 5); i++) A_SpawnProjectile("DBZHomingOrb", 44, 0, frandom(-70, 70), CMF_AIMDIRECTION, frandom(-25, -5)); }
 		DZGN E 18;
 		Goto See;
 	Supernova:	// phase 2: a big slow purple sphere surrounded by a double spiral
@@ -247,7 +235,7 @@ class DBZ_FriezaGeneral : DBZBoss		// MAP08 — the Frieza Force's elite general
 		DZGN E 16;
 		Goto See;
 	Transform:
-		DZGN M 80 { TransformFX("DBZAuraRed"); A_SetSpeed(16); }
+		DZGN N 80 { TransformFX("DBZAuraRed"); A_SetSpeed(16); }
 		DZGN M 0 { transforming = false; }
 		Goto See;
 	Pain:  DZGN G 5 { ClearBeam(); A_Pain(); } Goto See;
@@ -260,5 +248,49 @@ class DBZ_FriezaGeneral : DBZBoss		// MAP08 — the Frieza Force's elite general
 		DZGN K 8 A_Explode(40, 160, XF_NOTMISSILE);
 		DZGN L -1 A_BossDeath;
 		Stop;
+	}
+}
+
+// ---------------------------------------------------------------------------------------------
+// The other four bosses share the two proven pattern sets above, each with its own art and tuning.
+
+class DBZ_SaiyanCaptain : DBZ_FriezaGeneral		// MAP03: blink-heavy, quick finger beams, homing ki
+{
+	Default
+	{
+		Tag "Saiyan Vanguard Captain"; Health 1500; Speed 13; Radius 20; Height 64; DBZEnemy.Outfits "DZK4";
+		SeeSound "dbz/scouter"; Obituary "%o was crushed by the Saiyan Vanguard Captain.";
+	}
+}
+
+class DBZ_Berserker : DBZ_BioAndroid			// MAP04: the RRA's escaped captive Saiyan. Grounded, huge, relentless
+{
+	Default
+	{
+		Tag "Legendary Berserker"; Health 2400; Speed 11; Radius 30; Height 92; Scale 1.0; DBZEnemy.Outfits "DZK2";
+		-FLOAT; -NOGRAVITY; SeeSound "dbz/powerup"; Obituary "%o was torn apart by the Legendary Berserker.";
+	}
+	override void Tick()
+	{
+		Super.Tick();
+		if (!bDestroyed && health > 0) { bNOGRAVITY = false; bFLOAT = false; }	// never takes off
+	}
+}
+
+class DBZ_SaiyanKing : DBZ_BioAndroid			// MAP06: royal spirals, double sweeps and a crimson beam
+{
+	Default
+	{
+		Tag "Saiyan King"; Health 2600; Speed 10; Radius 24; Height 76; DBZEnemy.Outfits "DZK1";
+		SeeSound "dbz/powerup"; Obituary "%o kneeled before the Saiyan King.";
+	}
+}
+
+class DBZ_DemonWarlord : DBZ_FriezaGeneral		// MAP07: the Frieza Force's monster holds the Citadel
+{
+	Default
+	{
+		Tag "Demon Warlord"; Health 3000; Speed 11; Radius 30; Height 90; Scale 1.0; DBZEnemy.Outfits "DZK3";
+		SeeSound "dbz/pound"; Obituary "%o was devoured by the Demon Warlord.";
 	}
 }

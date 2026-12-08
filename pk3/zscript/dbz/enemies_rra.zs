@@ -4,6 +4,7 @@ class DBZ_RRARifleman : DBZEnemy
 {
 	Default
 	{
+		DBZEnemy.Outfits "DZRF DZR5";
 		Tag "RRA Rifleman"; Health 60; Radius 16; Height 56; Speed 8; PainChance 170;
 		SeeSound "dbz/radio"; DBZEnemy.Threat 1; Obituary "%o was gunned down by an RRA Rifleman.";
 		DropItem "PulseCell", 160, 10;
@@ -29,6 +30,7 @@ class DBZ_RRATraitor : DBZ_RRARifleman		// Act 2 ally: fights the Frieza Force a
 {
 	Default
 	{
+		DBZEnemy.Outfits "DZTR DZR4";
 		Tag "Rebel Trooper"; Health 120; +FRIENDLY; -COUNTKILL; DBZEnemy.Threat 0;
 		Obituary "%o was hit by friendly fire."; DropItem "";
 	}
@@ -197,26 +199,18 @@ class DBZ_BattleMech : DBZEnemy		// mini-boss: micro-missile salvos, gatling swe
 class DBZ_Civilian : DBZEnemy		// frightened West City citizen; rescuing drops a morale bonus near the player
 {
 	bool thanked;
-	SpriteID outfit;
 
 	Default
 	{
+		DBZEnemy.Outfits "DZC1 DZC2 DZC3 DZC4";
 		Tag "West City Civilian"; Health 20; Radius 14; Height 52; Speed 9; +FRIENDLY; +FRIGHTENED; -COUNTKILL;
 		DBZEnemy.Threat 0; PainSound "dbz/grunt"; DeathSound "dbz/death";
-	}
-
-	override void PostBeginPlay()
-	{
-		Super.PostBeginPlay();
-		int v = random(0, 2);
-		outfit = GetSpriteIndex(v == 0 ? 'DZC1' : v == 1 ? 'DZC2' : 'DZC3');
 	}
 
 	override void Tick()
 	{
 		Super.Tick();
-		if (bDestroyed) return;
-		sprite = outfit;		// keep our random outfit through state changes
+		if (bDestroyed) return;		// keep our random outfit through state changes
 		if (!thanked && health > 0 && level.time % 8 == 0)
 		{
 			for (int i = 0; i < MAXPLAYERS; i++)
@@ -240,5 +234,57 @@ class DBZ_Civilian : DBZEnemy		// frightened West City citizen; rescuing drops a
 	Missile: Goto See;
 	Pain:  DZC1 G 4 A_Pain; Goto See;
 	Death: DZC1 H 4; DZC1 I 4 A_Scream; DZC1 J 4 A_NoBlocking; DZC1 K 4; DZC1 L -1; Stop;
+	}
+}
+
+class DBZRocket : DBZMicroMissile		// bazooka round: straight, slow, big splash
+{
+	Default { -SEEKERMISSILE; Speed 15; DamageFunction (20); Scale 1.1; }
+	States
+	{
+	Spawn: DZP6 AB 2 Bright Spawn("DBZSmoke", pos); Loop;
+	Death: DZEX A 2 Bright { A_Explode(40, 96, 0); A_QuakeEx(1, 1, 1, 8, 0, 256, "", QF_SCALEDOWN); } DZEX BCDE 3 Bright; Stop;
+	}
+}
+
+class DBZ_RRABazooka : DBZ_RRARifleman		// slow, telegraphed rocket: dash sideways when you see the shoulder-mount
+{
+	Default
+	{
+		Tag "RRA Bazooka Trooper"; Health 80; Speed 7; PainChance 120; DBZEnemy.Outfits ""; DBZEnemy.Threat 2;
+		Obituary "%o caught an RRA bazooka round."; DropItem "SpiritCore", 40, 1;
+	}
+	States
+	{
+	Spawn: DZBZ B 10 A_Look; Loop;
+	See:   DZBZ ABCD 4 DBZChase(true); Loop;
+	Missile:
+		DZBZ E 20 A_FaceTarget;
+		DZBZ F 6 Bright A_SpawnProjectile("DBZRocket", 40, 6, 0);
+		DZBZ N 4;
+		DZBZ E 24;
+		Goto See;
+	Pain:  DZBZ G 3; DZBZ G 3 A_Pain; Goto See;
+	Death: DZBZ H 4; DZBZ I 4 A_Scream; DZBZ J 4 A_NoBlocking; DZBZ K 4; DZBZ L -1; Stop;
+	XDeath: TNT1 A 1 DBZGib(); Stop;
+	}
+}
+
+// RRA power-armour bosses: the Battle Jacket's missile/gatling kit worn as a suit.
+class DBZ_ProtoCyborg : DBZ_BattleMech		// MAP02: guards the capsule depot and its secret
+{
+	Default
+	{
+		Tag "RRA Prototype Cyborg"; Health 1300; Radius 24; Height 76; Speed 8; Scale 0.9; DBZEnemy.Outfits "DZCB";
+		Obituary "%o was flattened by the Prototype Cyborg."; DropItem "SpiritCore", 255, 1;
+	}
+}
+
+class DBZ_Enforcer : DBZ_BattleMech		// MAP05: Black's loyalist enforcer, sent to silence Ribbon-7
+{
+	Default
+	{
+		Tag "RRA Enforcer Commander"; Health 1800; Radius 24; Height 78; Speed 9; Scale 0.9; DBZEnemy.Outfits "DZEN";
+		Obituary "%o was 're-educated' by the Enforcer Commander."; DropItem "SpiritCore", 255, 2;
 	}
 }
