@@ -325,4 +325,32 @@ MAPS = {
   "............",
  ], oob=[("top", 4, "?")]),
 ], links=[(0, [4, 5], "..."), (1, [4, 5], ".W.")]),
+
+# Live title screen (GZDoom loads TITLEMAP instead of the demo loop): rebels vs invaders in West City
+"TITLEMAP": dict(title="Title", nocheck=True, battle=True, legend=CITY, areas=[
+ dict(rows=[
+  "..............",
+  ".BB...T....BB.",
+  ".BB........BB.",
+  "....T...g.....",
+  "==============",
+  "====P=========",
+  "...T......T...",
+  ".BB...g....BB.",
+  ".BB..T.....BB.",
+  "..............",
+ ]),
+ dict(rows=[
+  "..............",
+  ".BB..z.h...BB.",
+  ".BB.....y..BB.",
+  "...z...k...z..",
+  "==============",
+  "==============",
+  "..y....z..h...",
+  ".BB..k.....BB.",
+  ".BB....z...BB.",
+  "..............",
+ ]),
+], links=[(0, [1, 2, 3, 4, 5, 6, 7, 8], "...")]),
 }

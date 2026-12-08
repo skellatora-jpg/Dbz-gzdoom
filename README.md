@@ -27,15 +27,23 @@ The build generates textures, sounds and all 8 UDMF maps, and **validates every 
 | `tools/maps_data.py` | The 8 maps as editable ASCII area blocks |
 | `tools/build_maps.py` | ASCII → UDMF compiler + validator + overview PNGs |
 | `tools/gen_textures.py` / `gen_sfx.py` / `sprite_tools.py` | Procedural asset pipeline |
+| `tools/import_sheets.py` | Imports the art sheets in `raw_sprites/user/` (characters, bosses, guns, items, FX, faces) |
+| `tools/gen_music.py` | Procedural MIDI soundtrack (title, 8 maps, boss, intermission, ending) |
+| `tools/gen_frontend.py` | Logo, title page, menu logo, intermission, help, ending + credits pages, ENDOOM |
 | `pk3/` | Mod source (ZScript in `pk3/zscript/dbz/`, MAPINFO, LANGUAGE dialogue …) |
 | `.github/workflows/build.yml` | CI: build, bundle, release, Pages |
 
 ## Status
-- [x] **Milestone 1:** design doc, asset + map generators, all 8 maps playable (placeholder enemies), codec dialogue, CI bundle
-- [ ] Milestone 2: dash/ki-hover, Scouter HUD + portrait, 5 off-center weapons
-- [ ] Milestone 3: Z-Vanish/flight/beam enemies, bullet-hell bosses
-- [ ] Milestone 4: full story events, big-battle FX
-- [ ] Milestone 5: polish & validation
+Complete campaign: **8 maps, 3 acts, 6 bosses + 3 mini-bosses**, 10 weapons with reloads, Scouter HUD,
+codec story, live title screen (TITLEMAP battle), original soundtrack with boss music, 5 skill levels
+(Rookie Recruit → Saiyan Rage), act-end story screens, ending sequence and credits.
+
+- [x] Milestone 1: design doc, asset + map generators, 8 playable maps, codec dialogue, CI bundle
+- [x] Milestone 2: dash/ki-hover, Scouter HUD + portrait, off-center weapons
+- [x] Milestone 3: Z-Vanish/flight/beam enemies, bullet-hell bosses
+- [x] Milestone 4: full story events, big-battle FX
+- [x] Milestone 5: user art import, polish & validation
+- [x] Milestone 6: game shell - title map, menus, skills, music, ending & credits
 
 ## HQ sprites (free, via Microsoft Copilot)
 Open [SPRITE_PROMPTS.md](SPRITE_PROMPTS.md), paste each prompt into Copilot / Designer, save the image as

@@ -4,6 +4,29 @@ GameInfo
 	PlayerClasses = "DBZPlayer"
 	AddEventHandlers = "DBZStoryHandler"
 	StatusBarClass = "DBZScouterHUD"
+	TitleMusic = "D_DBZTTL"
+	TitlePage = "TITLEPIC"
+	CreditPage = "DBZCRED"
+	InfoPage = "HELP1"
+	FinaleMusic = "D_DBZEND"
+	IntermissionMusic = "D_DBZINT"
+	QuitMessages = "Desert the Rebellion? Black would be proud.", "The Frieza Force thanks you for leaving.", "Ribbon-7, you're breaking formation!"
+}
+
+ClearSkills
+Skill baby   { Name = "Rookie Recruit" AmmoFactor = 2 DamageFactor = 0.5 SpawnFilter = Baby  ACSReturn = 0 EasyBossBrain }
+Skill easy   { Name = "Foot Soldier"   DamageFactor = 0.75 SpawnFilter = Easy ACSReturn = 1 }
+Skill normal { Name = "Elite Squad"    SpawnFilter = Normal ACSReturn = 2 DefaultSkill }
+Skill hard   { Name = "Super Elite"    DamageFactor = 1.25 MonsterHealth = 1.25 SpawnFilter = Hard ACSReturn = 3 }
+Skill saiyan { Name = "Saiyan Rage"    DamageFactor = 1.5 MonsterHealth = 1.5 FastMonsters SpawnFilter = Nightmare ACSReturn = 4
+               MustConfirm = "Saiyan Rage: enemies hit harder, take more punishment and move faster.\n\nPress Y to accept." }
+
+Intermission DBZEnding
+{
+	Fader { Background = "DBZEND1" FadeType = FadeIn Time = 2 Music = "D_DBZEND" }
+	Image { Background = "DBZEND1" Time = 0 }
+	Image { Background = "DBZCRED" Time = 0 }
+	GotoTitle { }
 }
 
 DoomEdNums
@@ -53,9 +76,9 @@ Episode MAP01
 	Key = "r"
 }
 
-Cluster 1 { ExitText = lookup, "DBZ_C1TEXT" Flat = "DBRCAN1" Music = "D_READ_M" }
-Cluster 2 { ExitText = lookup, "DBZ_C2TEXT" Flat = "DBRRA1" Music = "D_READ_M" }
-Cluster 3 { ExitText = lookup, "DBZ_C3TEXT" Flat = "DBMETL1" Music = "D_READ_M" }
+Cluster 1 { ExitText = lookup, "DBZ_C1TEXT" Pic = "DBZTXT1" Music = "D_DBZINT" }
+Cluster 2 { ExitText = lookup, "DBZ_C2TEXT" Pic = "DBZTXT2" Music = "D_DBZINT" }
+Cluster 3 { ExitText = lookup, "DBZ_C3TEXT" Pic = "DBZTXT3" Music = "D_DBZINT" }
 
 DefaultMap
 {
@@ -63,11 +86,13 @@ DefaultMap
 	AllowCrouch
 }
 
-map MAP01 "West City Outskirts"           { levelnum = 1 next = "MAP02" sky1 = "DBSKY1", 0.1 music = "D_RUNNIN" cluster = 1 par = 150 }
-map MAP02 "Capsule Plaza & Evacuation"    { levelnum = 2 next = "MAP03" sky1 = "DBSKY1", 0.1 music = "D_STALKS" cluster = 1 par = 180 }
-map MAP03 "Red Canyon & Saiyan Vanguard"  { levelnum = 3 next = "MAP04" sky1 = "DBSKY2", 0.2 music = "D_COUNTD" cluster = 1 par = 180 }
-map MAP04 "RRA Black Site 09"             { levelnum = 4 next = "MAP05" sky1 = "DBSKY2", 0.1 music = "D_BETWEE" cluster = 1 par = 210 }
-map MAP05 "Mutiny in Sector Red"          { levelnum = 5 next = "MAP06" sky1 = "DBSKY3", 0.2 music = "D_DOOM"   cluster = 2 par = 210 }
-map MAP06 "Shattered Mesa & Rebel Convoy" { levelnum = 6 next = "MAP07" sky1 = "DBSKY2", 0.3 music = "D_THE_DA" cluster = 2 par = 240 }
-map MAP07 "Siege of Red Ribbon Citadel"   { levelnum = 7 next = "MAP08" sky1 = "DBSKY3", 0.4 music = "D_SHAWN"  cluster = 2 par = 240 }
-map MAP08 "Orbital Spire"                 { levelnum = 8 next = "EndTitle" sky1 = "DBSKY4", 0.2 music = "D_DDTBLU" cluster = 3 par = 300 }
+map MAP01 "West City Outskirts"           { levelnum = 1 next = "MAP02" sky1 = "DBSKY1", 0.1 music = "D_DBZM1" cluster = 1 par = 150 }
+map MAP02 "Capsule Plaza & Evacuation"    { levelnum = 2 next = "MAP03" sky1 = "DBSKY1", 0.1 music = "D_DBZM2" cluster = 1 par = 180 }
+map MAP03 "Red Canyon & Saiyan Vanguard"  { levelnum = 3 next = "MAP04" sky1 = "DBSKY2", 0.2 music = "D_DBZM3" cluster = 1 par = 180 }
+map MAP04 "RRA Black Site 09"             { levelnum = 4 next = "MAP05" sky1 = "DBSKY2", 0.1 music = "D_DBZM4" cluster = 1 par = 210 }
+map MAP05 "Mutiny in Sector Red"          { levelnum = 5 next = "MAP06" sky1 = "DBSKY3", 0.2 music = "D_DBZM5"   cluster = 2 par = 210 }
+map MAP06 "Shattered Mesa & Rebel Convoy" { levelnum = 6 next = "MAP07" sky1 = "DBSKY2", 0.3 music = "D_DBZM6" cluster = 2 par = 240 }
+map MAP07 "Siege of Red Ribbon Citadel"   { levelnum = 7 next = "MAP08" sky1 = "DBSKY3", 0.4 music = "D_DBZM7"  cluster = 2 par = 240 }
+map MAP08 "Orbital Spire"                 { levelnum = 8 next = "EndSequence", "DBZEnding" sky1 = "DBSKY4", 0.2 music = "D_DBZM8" cluster = 3 par = 300 }
+
+map TITLEMAP "Red Ribbon Rebellion" { levelnum = 0 sky1 = "DBSKY3", 0.2 music = "D_DBZTTL" NoIntermission }

@@ -483,14 +483,14 @@ def main():
         grid = assemble(m["areas"], m["links"], m.get("boundary", "R"), m.get("battle", False))
         mb = MapBuild(name, grid, m.get("legend"))
         mb.build_sectors(); mb.build_lines()
-        errs = mb.validate()
+        errs = [] if m.get("nocheck") else mb.validate()
         tm = mb.textmap()
         write_wad(os.path.join(out_dir, name + ".wad"), name, tm)
         mb.preview(os.path.join(prev_dir, name + ".png"))
         with open(os.path.join(prev_dir, name + ".txt"), "w") as f:
             f.write("\n".join(grid) + "\n")
         status = "OK " if not errs else "ERR"
-        print(f"{status} {name} {m['title']:<32} {mb.counts} reach={mb.stats['reach']} oob={mb.stats['oob']} opened={mb.stats['opened']}")
+        print(f"{status} {name} {m['title']:<32} {mb.counts} {getattr(mb, 'stats', '')}")
         for e in errs:
             print("     -", e)
         failed |= bool(errs)

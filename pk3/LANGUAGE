@@ -24,9 +24,9 @@ DBZ_MAP07_3 = "STAFF OFFICER BLACK|You think you're a hero? The General has prom
 DBZ_MAP08_1 = "LT. MIRA (TRAITOR)|The Orbital Spire. Black fused himself with an android chassis. Kill it, and the way to the General opens.";
 DBZ_MAP08_2 = "BIO-ANDROID BLACK|I AM THE RED RIBBON NOW. Dodge this!";
 DBZ_MAP08_3 = "FRIEZA FORCE GENERAL|An Earthling soldier, here? How adorable. I'll make your end quick... perhaps.";
-DBZ_C1TEXT = "Black Site 09 is burning behind you.\n\nThe Red Ribbon Army never meant to defend Earth. Every Anti-Ki rifle, every plasma cell, every 'evacuation' truck - all of it ran on stolen lives.\n\nYour helmet still bears the red ribbon. Not for long.";
-DBZ_C2TEXT = "The Citadel has fallen to the rebellion.\n\nAbove the clouds, the Orbital Spire hums with stolen ki. Black and the Frieza Force General are waiting.\n\nThe Z-Fighters are still light-years away. It's up to you.";
-DBZ_C3TEXT = "The Spire collapses into the sea.\n\nWhen the Z-Fighters finally return, they find a planet still standing - defended not by gods or Saiyans, but by an ordinary soldier who refused an order.\n\nTHE END... FOR NOW.";
+DBZ_C1TEXT = "Black Site 09 is burning behind you.\n\nThe Red Ribbon Army never meant to\ndefend Earth. Every Anti-Ki rifle,\nevery plasma cell, every\n'evacuation' truck - all of it ran\non stolen lives.\n\nYour helmet still bears the red\nribbon. Not for long.";
+DBZ_C2TEXT = "The Citadel has fallen to the\nrebellion.\n\nAbove the clouds, the Orbital Spire\nhums with stolen ki. Black and the\nFrieza Force General are waiting.\n\nThe Z-Fighters are still light-years\naway. It's up to you.";
+DBZ_C3TEXT = "The Spire collapses into the sea.\n\nWhen the Z-Fighters finally return,\nthey find a planet still standing -\ndefended not by gods or Saiyans, but\nby an ordinary soldier who refused\nan order.\n\nTHE END... FOR NOW.";
 
 // Reinforcement waves (spawn with the matching codec line)
 DBZW_MAP01_2 = "DBZ_Saibaman:3";

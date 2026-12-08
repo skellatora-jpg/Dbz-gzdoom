@@ -117,10 +117,12 @@ pk3/
 
 ## 5. Milestones
 
-1. **Research, design doc, scaffold, asset + 8-map generators, CI bundle** ← *this milestone* (maps playable with placeholder enemies)
+1. **Research, design doc, scaffold, asset + 8-map generators, CI bundle** (maps playable with placeholder enemies)
 2. Player dash/hover, Scouter HUD + portrait + beam warning, 5 off-center weapons
 3. Enemy base (Z-Vanish, flight, telegraphed beams) + full roster + bullet-hell bosses
 4. Story wiring on all 8 maps (codec cutscenes, spawns, big-battle FX)
 5. Validation pass, packaging, launch instructions
+6. Game shell: live TITLEMAP title screen, custom menu logo + skills, procedural MIDI soundtrack + boss music,
+   act-end text screens, `DBZEnding` intermission (ending art + credits), ENDOOM
 
 Launch: `gzdoom -iwad freedoom2.wad -file dbz_boltgun.pk3` (or unzip the release bundle and run `PLAY.bat`).

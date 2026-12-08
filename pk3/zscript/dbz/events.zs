@@ -151,19 +151,33 @@ class DBZWeaponSpawner : Actor		// DoomEdNum 25210: the map's signature weapon p
 	States { Spawn: TNT1 A -1; Stop; }
 }
 
+// Title screen camera: stands in the street and pans slowly across the battle.
+class DBZTitleCam : Actor
+{
+	double base;
+	Default { +NOBLOCKMAP; +NOGRAVITY; +NOINTERACTION; RenderStyle "None"; }
+	override void PostBeginPlay() { Super.PostBeginPlay(); base = angle; }
+	override void Tick()
+	{
+		angle = base + sin(level.time * 0.35) * 24;
+		pitch = -3 + sin(level.time * 0.8) * 2;
+	}
+	States { Spawn: TNT1 A -1; Stop; }
+}
+
 // Cutscene camera: orbits a focus actor while players are frozen.
 class DBZCutCam : Actor
 {
 	Actor focus;
-	double orbit, dist;
+	double orbit, dist, speed, zoff;
 	Default { +NOBLOCKMAP; +NOGRAVITY; +NOINTERACTION; RenderStyle "None"; }
 	override void Tick()
 	{
 		if (!focus) return;
-		orbit += 0.8;
+		orbit += speed ? speed : 0.8;
 		Vector3 fp = focus.pos + (0, 0, focus.height * 0.7);
 		Vector2 p2 = focus.Vec2Angle(dist, orbit);
-		SetOrigin((p2.x, p2.y, fp.z + 24), true);
+		SetOrigin((p2.x, p2.y, fp.z + (zoff ? zoff : 24)), true);
 		angle = AngleTo(focus);
 		pitch = -atan2(fp.z - (pos.z), max(Distance2D(focus), 1)) + 8;
 	}
@@ -177,6 +191,11 @@ class DBZStoryHandler : EventHandler
 	int cutTimer, cutTotal;
 	DBZCutCam cam;
 	int nextRadio, radioIdx;
+	bool bossMusic;
+	// live title screen
+	bool isTitle;
+	Array<double> spotX, spotY, spotZ;
+	Array<int> spotSide;		// 1 = rebel ally, 0 = invader
 
 	const HOLD = 35 * 5;
 
@@ -186,6 +205,7 @@ class DBZStoryHandler : EventHandler
 		if (e.Player < 0 || !playeringame[e.Player]) return;
 		let p = DBZPlayer(players[e.Player].mo);
 		if (!p || cutTimer > 0) return;
+		if (e.Name == "dbz_exit" && sv_cheats) { level.ExitLevel(0, false); return; }	// testing aid
 		if (e.Name == "dbz_dash") p.TryDash();
 		else if (e.Name == "dbz_kijab") p.TryKiJab();
 	}
@@ -308,9 +328,94 @@ class DBZStoryHandler : EventHandler
 		cam = null;
 	}
 
+	// ------------------------------------------------------------------ live title map
+	static const class<Actor> TITLE_FOES[] = { "DBZ_FriezaScout", "DBZ_HoverElite", "DBZ_Saibaman", "DBZ_SaiyanRaider", "DBZ_FriezaScout", "DBZ_HeavyBruiser" };
+	static const class<Actor> TITLE_ALLIES[] = { "DBZ_RRATraitor", "DBZ_RRATraitor", "DBZ_NamekAlly" };
+
+	override void WorldLoaded(WorldEvent e)
+	{
+		isTitle = (level.mapname ~== "TITLEMAP");
+		if (!isTitle) return;
+		let it = ThinkerIterator.Create("DBZEnemy");
+		DBZEnemy m;
+		while ((m = DBZEnemy(it.Next())))
+		{
+			spotX.Push(m.pos.x); spotY.Push(m.pos.y); spotZ.Push(m.pos.z);
+			spotSide.Push(m.bFRIENDLY ? 1 : 0);
+		}
+		for (int i = 0; i < MAXPLAYERS; i++)
+		{
+			if (!playeringame[i] || !players[i].mo) continue;
+			let mo = players[i].mo;
+			players[i].cheats |= CF_NOTARGET | CF_GODMODE;
+			mo.A_SetRenderStyle(0, STYLE_None);
+			mo.bSHOOTABLE = false; mo.bSOLID = false;
+			let tc = Actor.Spawn("DBZTitleCam", mo.pos + (0, 0, 52));
+			tc.angle = mo.angle;
+			players[i].camera = tc;
+		}
+		TitleProvoke();
+	}
+
+	void TitleProvoke()		// invaders pick a fight with the nearest rebel (the camera holder is invisible and untargetable)
+	{
+		let it = ThinkerIterator.Create("DBZEnemy");
+		DBZEnemy m;
+		Array<DBZEnemy> allies;
+		while ((m = DBZEnemy(it.Next()))) if (m.bFRIENDLY && m.health > 0) allies.Push(m);
+		if (!allies.Size()) return;
+		it = ThinkerIterator.Create("DBZEnemy");
+		while ((m = DBZEnemy(it.Next())))
+		{
+			if (m.bFRIENDLY || m.health <= 0 || (m.target && m.target.health > 0 && !m.target.player)) continue;
+			DBZEnemy best = null; double bd = 1e9;
+			foreach (a : allies) { double d = m.Distance2D(a); if (d < bd) { bd = d; best = a; } }
+			m.target = best;
+			if (m.SeeState && m.InStateSequence(m.CurState, m.SpawnState)) m.SetState(m.SeeState);
+		}
+	}
+
+	void TitleTick()
+	{
+		if (level.time % 70 != 0) return;
+		int foes = 0, allies = 0;
+		let it = ThinkerIterator.Create("DBZEnemy");
+		DBZEnemy m;
+		while ((m = DBZEnemy(it.Next()))) if (m.health > 0) { if (m.bFRIENDLY) allies++; else foes++; }
+		for (int side = 0; side < 2; side++)
+		{
+			int have = side ? allies : foes, want = side ? 7 : 9;
+			if (have >= want || !spotX.Size()) continue;
+			for (int tries = 0; tries < 12; tries++)
+			{
+				int k = random(0, spotX.Size() - 1);
+				if (spotSide[k] != side) continue;
+				class<Actor> cls = side ? TITLE_ALLIES[random(0, TITLE_ALLIES.Size() - 1)] : TITLE_FOES[random(0, TITLE_FOES.Size() - 1)];
+				let a = Actor.Spawn(cls, (spotX[k], spotY[k], spotZ[k]), ALLOW_REPLACE);
+				if (a && !a.TestMobjLocation()) { a.Destroy(); continue; }
+				if (a) { Actor.Spawn("TeleportFog", a.pos, ALLOW_REPLACE); if (side) a.bFRIENDLY = true; }
+				break;
+			}
+		}
+		TitleProvoke();
+	}
+
 	override void WorldTick()
 	{
+		if (isTitle) { TitleTick(); return; }
 		if (timer > 0) timer--;
+		// boss music while a boss is engaged
+		if (level.time % 35 == 0)
+		{
+			bool fighting = false;
+			for (int i = 0; i < MAXPLAYERS; i++)
+			{
+				if (!playeringame[i]) continue;
+				let p = DBZPlayer(players[i].mo);
+				if (p && p.bossTarget && p.bossTarget.health > 0) fighting = true;
+			}
+			if (fighting != bossMusic) { bossMusic = fighting; S_ChangeMusic(fighting ? "D_DBZBOS" : "*"); }
+		}
 		if (cutTimer > 0 && --cutTimer == 0) EndCutscene();
 
 		// battle chatter during the rebellion maps
@@ -347,10 +452,35 @@ class DBZStoryHandler : EventHandler
 		}
 	}
 
+	ui void DrawTitle()
+	{
+		double sw = Screen.GetWidth(), sh = Screen.GetHeight();
+		int bar = int(sh * 0.09);
+		Screen.Clear(0, 0, int(sw), bar, 0);
+		Screen.Clear(0, int(sh) - bar, int(sw), int(sh), 0);
+		if (menuactive) { Screen.Dim(0, 0.45, 0, bar, int(sw), int(sh) - 2 * bar); return; }
+		TextureID logo = TexMan.CheckForTexture("DBZLOGO", TexMan.Type_Any);
+		if (logo.IsValid())
+		{
+			double lw = min(sw * 0.62, sh * 1.1), lh = lw * 95 / 275;
+			double bob = sin(level.time * 3) * sh * 0.006;
+			Screen.DrawTexture(logo, false, (sw - lw) / 2, sh * 0.1 + bob, DTA_DestWidthF, lw, DTA_DestHeightF, lh);
+		}
+		double sc = sh / 240.0;
+		String msg = "PRESS ANY KEY";
+		if ((level.time / 18) % 2)
+			Screen.DrawText(BigFont, Font.CR_GOLD, (sw - BigFont.StringWidth(msg) * sc * 0.8) / 2, sh - bar - 30 * sc, msg,
+				DTA_ScaleX, sc * 0.8, DTA_ScaleY, sc * 0.8);
+		String sub = "A FAN-MADE BOOMER SHOOTER  -  GZDOOM + FREEDOOM";
+		Screen.DrawText(SmallFont, Font.CR_WHITE, (sw - SmallFont.StringWidth(sub) * sc * 0.6) / 2, sh - bar + 4 * sc, sub,
+			DTA_ScaleX, sc * 0.6, DTA_ScaleY, sc * 0.6);
+	}
+
 	// ------------------------------------------------------------------ overlay: letterbox + codec
 	override void RenderOverlay(RenderEvent e)
 	{
 		if (automapactive) return;
+		if (isTitle) { DrawTitle(); return; }
 		let hud = DBZScouterHUD(StatusBar);
 		if (hud && cutTimer <= 0) hud.DrawScouter();
 		double sw = Screen.GetWidth(), sh = Screen.GetHeight();

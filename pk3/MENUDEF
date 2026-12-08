@@ -1,0 +1,12 @@
+// Main menu: larger centred logo (the generated M_DOOM)
+LISTMENU "MainMenu"
+{
+	StaticPatch 40, 0, "M_DOOM"
+	Position 97, 86
+	PatchItem "M_NGAME", "n", "PlayerclassMenu"
+	PatchItem "M_OPTION", "o", "OptionsMenu"
+	PatchItem "M_LOADG", "l", "LoadGameMenu"
+	PatchItem "M_SAVEG", "s", "SaveGameMenu"
+	PatchItem "M_RDTHIS", "r", "ReadThisMenu"
+	PatchItem "M_QUITG", "q", "QuitMenu"
+}
