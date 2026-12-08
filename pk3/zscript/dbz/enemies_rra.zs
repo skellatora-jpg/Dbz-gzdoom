@@ -4,7 +4,7 @@ class DBZ_RRARifleman : DBZEnemy
 {
 	Default
 	{
-		DBZEnemy.Outfits "DZRF DZR5";
+		DBZEnemy.Outfits "DZRF DZR5 DZR6 DZR7";
 		Tag "RRA Rifleman"; Health 60; Radius 16; Height 56; Speed 8; PainChance 170;
 		SeeSound "dbz/radio"; DBZEnemy.Threat 1; Obituary "%o was gunned down by an RRA Rifleman.";
 		DropItem "PulseCell", 160, 10; DropItem "DBZMachinePistol", 24; DropItem "DBZZeniBag", 64;

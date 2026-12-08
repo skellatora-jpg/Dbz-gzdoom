@@ -6,7 +6,7 @@ class DBZ_SaiyanRaider : DBZEnemy		// ground sprints <-> flight, 3-4 rapid blink
 
 	Default
 	{
-		DBZEnemy.Outfits "DZSR DZY1 DZY2 DZY3 DZY4 DZY5";
+		DBZEnemy.Outfits "DZSR DZY1 DZY2 DZY3 DZY4 DZY5 DZY8";
 		Tag "Low-Class Saiyan Raider"; Health 170; Radius 16; Height 56; Speed 12; PainChance 90; Mass 150; Damage 4;
 		SeeSound "dbz/scouter"; DBZEnemy.Threat 3;
 		Obituary "%o got Z-vanished by a Saiyan Raider."; DropItem "GalickCore", 64, 10;

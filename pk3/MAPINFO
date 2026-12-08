@@ -33,7 +33,7 @@ DoomEdNums
 {
 	25001 = DBZ_FriezaScout
 	25002 = DBZ_HoverElite
-	25003 = DBZ_Saibaman
+	25003 = DBZ_SaibamanSpawner
 	25004 = DBZ_HeavyBruiser
 	25005 = DBZ_SaiyanRaider
 	25006 = DBZ_SaiyanElite

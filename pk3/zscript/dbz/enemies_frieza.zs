@@ -93,23 +93,31 @@ class DBZ_Saibaman : DBZEnemy			// zig-zag rusher, leaping lunge, detonates if k
 	}
 	States
 	{
-	Spawn: DZSB B 10 A_Look; Loop;
+	Spawn: DZSB A 10 A_Look; Loop;
 	See:   DZSB ABCD 3 Zigzag(); Loop;
 	Missile:
-		DZSB E 10 Bright A_FaceTarget;
-		DZSB F 4 Bright { A_SkullAttack(20); A_StartSound("dbz/saiba", CHAN_VOICE); }
-		DZSB EF 4 Bright;
-		Goto Missile + 2;
+		DZSB E 0 A_Jump(100, "Spit");
+		DZSB E 10 A_FaceTarget;
+		DZSB F 4 { A_SkullAttack(20); A_StartSound("dbz/saiba", CHAN_VOICE); }
+		DZSB EF 4;
+		Goto Missile + 3;
+	Spit:			// chest glows, then it hocks a ki fireball
+		DZSB O 8 Bright A_FaceTarget;
+		DZSB P 5 Bright A_SpawnProjectile("DBZYellowBolt", 24);
+		DZSB E 6;
+		Goto See;
 	Pain:  DZSB G 3; DZSB G 3 A_Pain; Goto See;
 	Death:
 		DZSB G 0 A_JumpIf(target && Distance3D(target) < 170, "SelfDestruct");
 		DZSB H 4; DZSB I 4 A_Scream; DZSB J 4 A_NoBlocking; DZSB K 4; DZSB L -1; Stop;
 	SelfDestruct:
-		DZSB M 5 Bright { A_NoBlocking(); A_StartSound("dbz/charge", CHAN_VOICE, CHANF_DEFAULT, 1.0, ATTN_NORM, 1.8); }
-		DZSB E 4 Bright;
+		DZSB N 5 Bright { A_NoBlocking(); A_StartSound("dbz/charge", CHAN_VOICE, CHANF_DEFAULT, 1.0, ATTN_NORM, 1.8); }
 		DZSB M 4 Bright;
-		DZSB E 3 Bright;
-		TNT1 A 1 { A_Explode(70, 150, 0); SpawnBlastFX(4); DBZGib(0x50E040); A_QuakeEx(2, 2, 1, 10, 0, 512, "", QF_SCALEDOWN); }
+		DZSB Q 4 Bright;
+		DZSB M 3 Bright;
+		DZSB Q 3 Bright;
+		DZSB S 4 Bright { A_Explode(70, 150, 0); SpawnBlastFX(4); DBZGib(0x50E040); A_QuakeEx(2, 2, 1, 10, 0, 512, "", QF_SCALEDOWN); }
+		DZSB S 3 Bright A_FadeOut(0.5);
 		Stop;
 	XDeath: TNT1 A 1 DBZGib(0x50E040); Stop;
 	}
@@ -119,7 +127,7 @@ class DBZ_HeavyBruiser : DBZEnemy		// telegraphed ground-pound shockwave ring + 
 {
 	Default
 	{
-		DBZEnemy.Outfits "DZBR DZX6";
+		DBZEnemy.Outfits "DZBR DZX6 DZX7";
 		Tag "Frieza Heavy Bruiser"; Health 480; Radius 24; Height 72; Speed 7; PainChance 40; Mass 600;
 		Scale 0.95; SeeSound "dbz/grunt"; DBZEnemy.Threat 3; +MISSILEMORE;
 		Obituary "%o was flattened by a Heavy Bruiser."; DropItem "DodonShell", 160, 8;
@@ -156,4 +164,36 @@ class DBZ_HeavyBruiser : DBZEnemy		// telegraphed ground-pound shockwave ring + 
 	Death: DZBR H 5; DZBR I 5 A_Scream; DZBR J 5 A_NoBlocking; DZBR K 5; DZBR L -1; Stop;
 	XDeath: TNT1 A 1 { DBZGib(); SpawnBlastFX(16); } Stop;
 	}
+}
+
+class DBZ_Insectoid : DBZ_Saibaman		// the earlier bio-insect art: same rusher, no spit
+{
+	Default { Tag "Bio-Insectoid"; }
+	States
+	{
+	Spawn: DZIN B 10 A_Look; Loop;
+	See:   DZIN ABCD 3 Zigzag(); Loop;
+	Missile:
+		DZIN E 10 Bright A_FaceTarget;
+		DZIN F 4 Bright { A_SkullAttack(20); A_StartSound("dbz/saiba", CHAN_VOICE); }
+		DZIN EF 4 Bright;
+		Goto Missile + 2;
+	Pain:  DZIN G 3; DZIN G 3 A_Pain; Goto See;
+	Death:
+		DZIN G 0 A_JumpIf(target && Distance3D(target) < 170, "SelfDestruct");
+		DZIN H 4; DZIN I 4 A_Scream; DZIN J 4 A_NoBlocking; DZIN K 4; DZIN L -1; Stop;
+	SelfDestruct:
+		DZIN M 5 Bright { A_NoBlocking(); A_StartSound("dbz/charge", CHAN_VOICE, CHANF_DEFAULT, 1.0, ATTN_NORM, 1.8); }
+		DZIN E 4 Bright;
+		DZIN M 4 Bright;
+		DZIN E 3 Bright;
+		TNT1 A 1 { A_Explode(70, 150, 0); SpawnBlastFX(4); DBZGib(0x50E040); A_QuakeEx(2, 2, 1, 10, 0, 512, "", QF_SCALEDOWN); }
+		Stop;
+	XDeath: TNT1 A 1 DBZGib(0x50E040); Stop;
+	}
+}
+
+class DBZ_SaibamanSpawner : RandomSpawner	// DoomEdNum 25003: mostly Saibamen, sometimes an insectoid
+{
+	Default { DropItem "DBZ_Saibaman", 255, 3; DropItem "DBZ_Insectoid", 255, 1; }
 }

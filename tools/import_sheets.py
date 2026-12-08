@@ -140,7 +140,7 @@ def import_guns(replaced):
 EXTRAS = {          # sprite: ((y0, y1), in-world height or placeholder, frame map)
     "DZMC": ((86, 196), "DZMC", dict(E=8, M=8, F=9, N=12, G=13, H=13, I=13, J=13, K=-13, L=-13)),  # RRA battle tank
     "DZDM": ((233, 385), 118, dict(E=10, M=10, F=12, N=11, G=13, H=13, I=14, J=14, K=14, L=14)),  # dark demon
-    "DZSB": ((417, 573), "DZSB", dict(E=10, M=10, F=11, N=12, G=13, H=13, I=14, J=14, K=15, L=15)),  # bio-saibaman
+    "DZIN": ((417, 573), "DZSB", dict(E=10, M=10, F=11, N=12, G=13, H=13, I=14, J=14, K=15, L=15)),  # bio-saibaman
     "DZNM": ((611, 756), 116, dict(E=9, M=9, F=10, N=11, G=13, H=13, I=14, J=14, K=15, L=15)),  # namekian ally
 }
 GRIDS = [("rra.png", 8, RRA, RRA_FRAMES), ("civilians.png", 4, CIV, CIV_FRAMES)]
@@ -404,6 +404,53 @@ def import_pickups(replaced):
         except OSError: pass
 
 
+
+# full-rotation sheets (8 cols = rotations 1-8 in Doom order, or action strips): see FULL
+FULL = {   # sprite: sheet, rows, base (placeholder height), walk rows A-D, 8-rot rows per letter, rot-0 (row, col) frames
+    "DZSB": dict(sheet="saibaman.png", rows=6, base="DZSB", walk=[0, 1, 0, 1], rot={},
+                 frames=dict(E=(2, 1), F=(2, 2), G=(4, 1), H=(4, 2), I=(4, 5), J=(5, 0), K=(5, 6), L=(5, 6),
+                             M=(5, 2), N=(5, 1), O=(3, 1), P=(3, 3), Q=(5, 3), R=(3, 2)), fx=dict(S=(5, 4))),
+    "DZX7": dict(sheet="brute.png", rows=6, base="DZBR", walk=[0, 1, 2, 1], rot=dict(E=0, F=3, G=4),
+                 frames=dict(M=(3, 0), H=(5, 1), I=(5, 2), J=(5, 3), K=(5, 5), L=(5, 7))),
+    "DZY8": dict(sheet="saiyan_f.png", rows=5, base="DZSR", walk=[0, 0, 0, 0], rot={},
+                 frames=dict(E=(2, 1), F=(2, 3), G=(3, 1), H=(4, 1), I=(4, 2), J=(4, 3), K=(4, 5), L=(4, 7))),
+    "DZR6": dict(sheet="rra2.png", rows=6, base="DZRF", walk=[0, 0, 0, 0], rot={},
+                 frames=dict(E=(2, 1), F=(2, 2), G=(2, 4), H=(2, 5), I=(2, 6), J=(2, 6), K=(2, 7), L=(2, 7))),
+    "DZR7": dict(sheet="rra2.png", rows=6, base="DZRF", walk=[3, 3, 3, 3], rot={},
+                 frames=dict(E=(5, 1), F=(5, 2), G=(5, 4), H=(5, 5), I=(5, 6), J=(5, 6), K=(5, 7), L=(5, 7))),
+}
+
+
+def import_full(replaced, heights):
+    for name, d in FULL.items():
+        sh = Image.open(os.path.join(RAW, d["sheet"])).convert("RGB")
+        cw, rh = sh.width / 8, sh.height / d["rows"]
+        cache = {}
+        def c(r, k, soft=False):
+            if (r, k, soft) not in cache:
+                box = (round(k * cw), round(r * rh), round((k + 1) * cw), round((r + 1) * rh))
+                cache[(r, k, soft)] = fx_key(sh.crop(box)) if soft else cutout(sh.crop(box))
+            return cache[(r, k, soft)]
+        world = heights.get(d["base"], 56)
+        sb = c(0, 0).getbbox()
+        scale = (sb[3] - sb[1]) / world
+        same = len(set(d["walk"])) == 1          # a single turnaround row: bob the walk cycle instead
+        for letter, row, bob in zip("ABCD", d["walk"], (0, 2, 0, 2) if same else (0, 0, 0, 0)):
+            for r in range(8):
+                emit(f"{name}{letter}{r + 1}", c(row, r), scale, bob)
+        for letter, row in d["rot"].items():
+            for r in range(8):
+                emit(f"{name}{letter}{r + 1}", c(row, r), scale)
+        for letter, (row, k) in d["frames"].items():
+            emit(f"{name}{letter}0", c(row, k), scale)
+        for letter, (row, k) in d.get("fx", {}).items():
+            emit(f"{name}{letter}0", c(row, k, True), scale)
+        replaced.add(name)
+        for f in os.listdir(SPR):
+            if f[:4] == name and f.endswith(".png"):
+                os.remove(os.path.join(SPR, f))
+
+
 def main():
     turn = Image.open(os.path.join(RAW, "turnaround.png")).convert("RGB")
     act = Image.open(os.path.join(RAW, "actions.png")).convert("RGB")
@@ -495,6 +542,7 @@ def main():
             for f in os.listdir(SPR):
                 if f[:4] == name and f.endswith(".png"):
                     os.remove(os.path.join(SPR, f))
+    import_full(replaced, heights)
     import_guns(replaced)
     import_misc(replaced)
     import_pickups(replaced)
