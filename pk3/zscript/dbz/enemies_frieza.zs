@@ -5,7 +5,7 @@ class DBZ_FriezaScout : DBZEnemy		// 3-round magenta bursts, strafes
 {
 	Default
 	{
-		DBZEnemy.Outfits "DZSC DZX1 DZX2 DZX3";
+		DBZEnemy.Outfits "DZSC DZX1 DZX2 DZX3 DZX9";
 		Tag "Frieza Scout Trooper"; Health 45; Radius 16; Height 56; Speed 9; PainChance 200; Mass 100;
 		SeeSound "dbz/scouter"; ActiveSound "dbz/scouter"; DBZEnemy.Threat 1;
 		Obituary "%o was cut down by a Frieza Scout Trooper.";

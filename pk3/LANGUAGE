@@ -26,7 +26,7 @@ DBZ_MAP08_2 = "BIO-ANDROID BLACK|I AM THE RED RIBBON NOW. Dodge this!";
 DBZ_MAP08_3 = "FRIEZA FORCE GENERAL|An Earthling soldier, here? How adorable. I'll make your end quick... perhaps.";
 DBZ_C1TEXT = "Black Site 09 is burning behind you.\n\nThe Red Ribbon Army never meant to\ndefend Earth. Every Anti-Ki rifle,\nevery plasma cell, every\n'evacuation' truck - all of it ran\non stolen lives.\n\nYour helmet still bears the red\nribbon. Not for long.";
 DBZ_C2TEXT = "The Citadel has fallen to the\nrebellion.\n\nAbove the clouds, the Orbital Spire\nhums with stolen ki. Black and the\nFrieza Force General are waiting.\n\nThe Z-Fighters are still light-years\naway. It's up to you.";
-DBZ_C3TEXT = "The Spire collapses into the sea.\n\nWhen the Z-Fighters finally return,\nthey find a planet still standing -\ndefended not by gods or Saiyans, but\nby an ordinary soldier who refused\nan order.\n\nTHE END... FOR NOW.";
+DBZ_C3TEXT = "The flagship tears itself apart over\nthe Pacific, a second sunrise in the\nnight sky.\n\nThe Galactic Patrol logs it as a\njoint operation. The report lists\none Earthling soldier, rank:\nprivate.\n\nWhen the Z-Fighters finally return,\nthey find a planet still standing.\n\nTHE END... FOR NOW.";
 
 // Reinforcement waves (spawn with the matching codec line)
 DBZW_MAP01_2 = "DBZ_Saibaman:3";
@@ -56,8 +56,51 @@ DBZ_MAP04_8 = "RIBBON-7|They kept a Saiyan in a cage down here and drained him f
 DBZ_MAP07_9 = "LT. MIRA (TRAITOR)|That tank's scrap! One less tin can on the terrace!";
 DBZ_MAP07_8 = "LT. MIRA (TRAITOR)|The Demon Warlord is down! Inner gate's open - push for the Spire!";
 DBZ_MAP08_8 = "LT. MIRA (TRAITOR)|Black's android shell is breaking apart! The General's chamber is open!";
-DBZ_MAP08_9 = "RIBBON-7|...Not bad for an Earthling soldier, huh? Mira, bring everyone home.";
+DBZ_MAP08_9 = "GALACTIC PATROL|Ribbon-7, Galactic Patrol. Good work - but look up. That shadow in orbit is the Frost Demon's flagship. We board it together.";
 DBZ_MAP03_8 = "SGT. KOVAC|You dropped a Saiyan captain. With a rifle. The boys back at base will never believe it.";
 DBZ_MAP06_8 = "LT. MIRA (TRAITOR)|The Saiyan King has fallen! Without him the vanguard is scattering - convoy gate is open!";
 DBZ_MAP02_9 = "RIBBON-7|A prototype cyborg guarding a 'supply depot'... built from one of those capsule people. Black, what have you done?";
 DBZ_MAP05_9 = "LT. MIRA (TRAITOR)|The Enforcer is down! That's Black's last leash on Sector Red - the bunker is open!";
+
+// MAP09 - Frost Demon Flagship
+DBZ_MAP09_1 = "GALACTIC PATROL|Hangar secured... mostly. Officers, cover the Earthling! Ribbon-7, the overlord's throne deck is aft.";
+DBZ_MAP09_2 = "LT. MIRA (TRAITOR)|Engine deck. Hit the switch on the upper gantry to open the blast door to the throne.";
+DBZ_MAP09_3 = "FROST DEMON|A soldier of a dead army and a handful of space police. I conquered galaxies before your planet cooled. KNEEL.";
+DBZ_MAP09_9 = "RIBBON-7|Overlord down! Patrol, Mira - the ship's coming apart. Get to the escape pod!";
+DBZW_MAP09_2 = "DBZ_FriezaScout:3,DBZ_Saibaman:3";
+DBZW_MAP09_3 = "DBZ_HoverElite:2";
+DBZCUT_MAP09_3 = "120";
+
+// Objectives (HUD stage box): DBZ_OBJ_<map> at start, _<trigger> on story triggers, _8/_9 on boss kills
+DBZ_OBJ_MAP01 = "Push east to the checkpoint";
+DBZ_OBJ_MAP01_2 = "Platform switch opens the gate";
+DBZ_OBJ_MAP01_3 = "Exit through the airlock";
+DBZ_OBJ_MAP02 = "Cover the evacuation";
+DBZ_OBJ_MAP02_2 = "Plaza switch opens the gate";
+DBZ_OBJ_MAP02_3 = "Depot switch, then the tunnel";
+DBZ_OBJ_MAP03 = "Climb to the plateau";
+DBZ_OBJ_MAP03_2 = "Relay switch lowers the bridge";
+DBZ_OBJ_MAP03_3 = "Beat the Vanguard Captain";
+DBZ_OBJ_MAP04 = "Infiltrate Black Site 09";
+DBZ_OBJ_MAP04_2 = "Lab switch opens the vault";
+DBZ_OBJ_MAP04_3 = "Survive the Berserker";
+DBZ_OBJ_MAP05 = "Survive the mutiny";
+DBZ_OBJ_MAP05_2 = "Battlefield switch: bunker";
+DBZ_OBJ_MAP05_3 = "Storm the command bunker";
+DBZ_OBJ_MAP06 = "Defend the rebel convoy";
+DBZ_OBJ_MAP06_2 = "Mesa switch opens the gate";
+DBZ_OBJ_MAP06_3 = "Defeat the Saiyan King";
+DBZ_OBJ_MAP07 = "Breach the Citadel";
+DBZ_OBJ_MAP07_2 = "Rampart switch, then courtyard";
+DBZ_OBJ_MAP07_3 = "Slay the Demon Warlord";
+DBZ_OBJ_MAP08 = "Climb the Orbital Spire";
+DBZ_OBJ_MAP08_2 = "Destroy Bio-Android Black";
+DBZ_OBJ_MAP08_8 = "Defeat the Elite General";
+DBZ_OBJ_MAP08_9 = "Exit the Spire";
+DBZ_OBJ_MAP09 = "Clear the hangar";
+DBZ_OBJ_MAP09_2 = "Gantry switch opens the door";
+DBZ_OBJ_MAP09_3 = "Defeat the Frost Demon";
+DBZ_OBJ_MAP09_9 = "Reach the escape pod";
+DBZ_OBJ_BOSS = "Gate open - reach the exit";
+DBZ_OBJ_MAP02_9 = "Cyborg down - reach the exit";
+DBZ_OBJ_MAP05_9 = "Enforcer down - take the bunker";

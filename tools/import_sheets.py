@@ -165,7 +165,7 @@ def cell(sheet, block, row, i, ch=CELL):
     return sheet.crop((col * CELL, row * ch, (col + 1) * CELL, (row + 1) * ch))
 
 
-def cutout(im, loose=False):
+def cutout(im, loose=False, dark=False):
     """Remove the noisy grey studio background: flood from the border through low-saturation
     mid-grey pixels, stopping at the dark ink outlines, then keep the main figure + nearby bits."""
     a = np.asarray(im.convert("RGB")).astype(int)
@@ -175,6 +175,10 @@ def cutout(im, loose=False):
     bgish = ((mx - mn) < 27) & (lum > 60) & (lum < 174)
     if loose:   # weapon sheets: muzzle smoke is a beige haze, so key semi-saturated light pixels too
         bgish = (((mx - mn) < 27) & (lum > 60) & (lum < 174)) | (((mx - mn) < 70) & (lum > 95) & (lum < 215) & (a[..., 2] > a[..., 0] * 0.55))
+    if dark:    # navy grid-paper sheets: key the median border colour and the faint grid lines
+        border = np.concatenate([a[:2].reshape(-1, 3), a[-2:].reshape(-1, 3), a[:, :2].reshape(-1, 3), a[:, -2:].reshape(-1, 3)])
+        ref = np.median(border, 0)
+        bgish = ((np.abs(a - ref).max(2) < 34) | (((mx - mn) < 30) & (lum < 120) & (a[..., 2] >= a[..., 0]))) & (lum >= ref.mean() - 6)
     bg = np.zeros((h, w), bool)
     q = deque()
     for x in range(w):
@@ -190,6 +194,7 @@ def cutout(im, loose=False):
                 bg[ny, nx] = True; q.append((ny, nx))
     # peel the soft grey shadow halo hugging the figure (2 passes)
     halo = ((mx - mn) < 32) & (lum > 48) & (lum < 182)
+    if dark: halo = (np.abs(a - ref).max(2) < 44) & (lum >= ref.mean() - 6)
     for _ in range(2):
         nb = np.zeros((h, w), bool)
         nb[1:] |= bg[:-1]; nb[:-1] |= bg[1:]; nb[:, 1:] |= bg[:, :-1]; nb[:, :-1] |= bg[:, 1:]
@@ -219,7 +224,7 @@ def cutout(im, loose=False):
         cy = sum(p[0] for p in pts) / len(pts); cx = sum(p[1] for p in pts) / len(pts)
         if pts is not main:                        # drop drifting grey/tan smoke puffs, keep glows & flashes
             px = np.array([a[p] for p in pts]); sat = (px.max(1) - px.min(1)).mean(); lm = px.mean()
-            if sat < 60 and lm < 200: continue
+            if sat < 60 and lm < 200 and not dark: continue
         if pts is main or (y0 <= cy <= y1 and x0 <= cx <= x1):
             for p in pts: keep[p] = True
     # trim the 1px grey fringe hugging the outline
@@ -385,6 +390,24 @@ def import_misc(replaced):
         shutil.copy(os.path.join(GFX, src + ".png"), os.path.join(GFX, f"CPSTAT{n + 1}.png"))
 
 
+def codec_from_sprite(sprite, base, crop_frac=0.42, bg=(10, 24, 34)):
+    """Codec face from a character's front frame: the top of the figure, squared, on a dark panel."""
+    path = os.path.join(OUT, sprite + ".png")
+    if not os.path.exists(path): return
+    im = Image.open(path).convert("RGBA")
+    h = int(im.height * crop_frac); w = im.width
+    side = max(h, min(w, h))
+    cx = w // 2; head = im.crop((cx - side // 2, 0, cx + side // 2, side))
+    tile = Image.new("RGBA", (63, 65), bg + (255,))
+    head = head.resize((63, 63), Image.NEAREST)
+    tile.alpha_composite(head, (0, 2))
+    os.makedirs(GFX, exist_ok=True)
+    tile.save(os.path.join(GFX, base + "1.png"))
+    talk = tile.copy(); d = ImageDraw.Draw(talk)
+    talk = talk.transform(talk.size, Image.AFFINE, (1, 0, 0, 0, 1, -1), Image.NEAREST)   # 1px head bob while talking
+    talk.save(os.path.join(GFX, base + "2.png"))
+
+
 # pickups.png: 10 guns (weapons.png row order) x 8 views; col 1 faces the viewer, then clockwise
 def import_pickups(replaced):
     pk = Image.open(os.path.join(RAW, "pickups.png")).convert("RGB")
@@ -418,7 +441,45 @@ FULL = {   # sprite: sheet, rows, base (placeholder height), walk rows A-D, 8-ro
                  frames=dict(E=(2, 1), F=(2, 2), G=(2, 4), H=(2, 5), I=(2, 6), J=(2, 6), K=(2, 7), L=(2, 7))),
     "DZR7": dict(sheet="rra2.png", rows=6, base="DZRF", walk=[3, 3, 3, 3], rot={},
                  frames=dict(E=(5, 1), F=(5, 2), G=(5, 4), H=(5, 5), I=(5, 6), J=(5, 6), K=(5, 7), L=(5, 7))),
+    "DZGP": dict(sheet="scout_blue.png", rows=5, base="DZTR", walk=[0, 0, 0, 0], rot={},
+                 frames=dict(E=(2, 1), F=(2, 3), G=(3, 1), H=(4, 1), I=(4, 2), J=(4, 3), K=(4, 5), L=(4, 7))),
+    "DZGQ": dict(sheet="scouts2.png", rows=6, base="DZTR", walk=[0, 1, 0, 1], rot={},
+                 frames=dict(E=(2, 0), F=(2, 1), G=(2, 4), H=(2, 4), I=(2, 5), J=(2, 6), K=(2, 7), L=(2, 7))),
+    "DZX9": dict(sheet="scouts2.png", rows=6, base="DZSC", walk=[3, 4, 3, 4], rot={},
+                 frames=dict(E=(5, 0), F=(5, 1), G=(5, 4), H=(5, 4), I=(5, 5), J=(5, 6), K=(5, 7), L=(5, 7))),
+    "DZHC": dict(sheet="gunship.png", rows=4, base=64, walk=[0, 1, 0, 1], rot=dict(E=0, F=2),
+                 frames=dict(G=(3, 0), H=(3, 1), I=(3, 3), L=(3, 6), M=(3, 7)), fx=dict(J=(3, 4), K=(3, 5))),
 }
+
+# Frost Demon boss: frost_dirs.jpg = 8 directions x 4 flying frames; frost_actions.jpg = labelled action strips
+FROST_DIR_ROWS = [(85, 251), (252, 411), (412, 576), (577, 735)]
+FROST_DIRS = {(2, 0): 1, (2, 1): 2, (3, 0): 3, (3, 1): 4, (0, 0): 5, (0, 1): 6, (1, 0): 7, (1, 1): 8}   # (row, half) -> rotation
+FROST_ACTS = {      # letter: (y0, y1, x0, x1) on frost_actions.jpg
+    "E": (198, 312, 38, 137), "F": (198, 312, 906, 1004), "N": (198, 312, 508, 660), "M": (338, 468, 348, 405),
+    "G": (636, 748, 156, 238), "H": (636, 748, 713, 791), "I": (636, 748, 819, 888), "J": (636, 748, 909, 1019),
+    "K": (636, 748, 1033, 1135), "L": (636, 748, 1033, 1135),
+}
+
+
+def import_frost(replaced, world=124):
+    d = Image.open(os.path.join(RAW, "frost_dirs.jpg")).convert("RGB")
+    a = Image.open(os.path.join(RAW, "frost_actions.jpg")).convert("RGB")
+    frames = {}
+    for (row, half), rot in FROST_DIRS.items():
+        y0, y1 = FROST_DIR_ROWS[row]
+        for f in range(4):
+            x0 = 21 + half * 651 + f * 162.5
+            frames[(rot, f)] = cutout(d.crop((round(x0) + 6, y0 + 26, round(x0 + 162.5) - 6, y1 - 5)), dark=True)
+    sb = frames[(1, 0)].getbbox()
+    scale = (sb[3] - sb[1]) / world
+    for f, letter in enumerate("ABCD"):
+        for rot in range(1, 9):
+            emit(f"DZFT{letter}{rot}", frames[(rot, f)], scale)
+    idle = cutout(a.crop((43, 45, 119, 172)), dark=True).getbbox()      # action art is drawn at its own size
+    ascale = (idle[3] - idle[1]) / world
+    for letter, (y0, y1, x0, x1) in FROST_ACTS.items():
+        emit(f"DZFT{letter}0", cutout(a.crop((x0 - 6, y0, x1 + 6, y1)), dark=True), ascale)
+    replaced.add("DZFT")
 
 
 def import_full(replaced, heights):
@@ -431,7 +492,7 @@ def import_full(replaced, heights):
                 box = (round(k * cw), round(r * rh), round((k + 1) * cw), round((r + 1) * rh))
                 cache[(r, k, soft)] = fx_key(sh.crop(box)) if soft else cutout(sh.crop(box))
             return cache[(r, k, soft)]
-        world = heights.get(d["base"], 56)
+        world = d["base"] if isinstance(d["base"], int) else heights.get(d["base"], 56)
         sb = c(0, 0).getbbox()
         scale = (sb[3] - sb[1]) / world
         same = len(set(d["walk"])) == 1          # a single turnaround row: bob the walk cycle instead
@@ -543,9 +604,12 @@ def main():
                 if f[:4] == name and f.endswith(".png"):
                     os.remove(os.path.join(SPR, f))
     import_full(replaced, heights)
+    import_frost(replaced)
     import_guns(replaced)
     import_misc(replaced)
     import_pickups(replaced)
+    codec_from_sprite("DZGPA1", "CPPATRL")
+    codec_from_sprite("DZFTA1", "CPFROST", 0.5, (30, 8, 30))
     for f in os.listdir(SPR):
         if f[:4] in replaced and f.endswith(".png"):
             os.remove(os.path.join(SPR, f))

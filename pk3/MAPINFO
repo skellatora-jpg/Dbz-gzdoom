@@ -54,6 +54,9 @@ DoomEdNums
 	25021 = DBZ_Enforcer
 	25022 = DBZ_DarkDemon
 	25023 = DBZ_NamekAlly
+	25024 = DBZ_Gunship
+	25025 = DBZ_GalacticPatrol
+	25026 = DBZ_FrostTyrant
 	25100 = DBZStoryTrigger
 	25101 = DBZKiVent
 	25103 = DBZBattleFX
@@ -93,6 +96,7 @@ map MAP04 "RRA Black Site 09"             { levelnum = 4 next = "MAP05" sky1 = "
 map MAP05 "Mutiny in Sector Red"          { levelnum = 5 next = "MAP06" sky1 = "DBSKY3", 0.2 music = "D_DBZM5"   cluster = 2 par = 210 }
 map MAP06 "Shattered Mesa & Rebel Convoy" { levelnum = 6 next = "MAP07" sky1 = "DBSKY2", 0.3 music = "D_DBZM6" cluster = 2 par = 240 }
 map MAP07 "Siege of Red Ribbon Citadel"   { levelnum = 7 next = "MAP08" sky1 = "DBSKY3", 0.4 music = "D_DBZM7"  cluster = 2 par = 240 }
-map MAP08 "Orbital Spire"                 { levelnum = 8 next = "EndSequence", "DBZEnding" sky1 = "DBSKY4", 0.2 music = "D_DBZM8" cluster = 3 par = 300 }
+map MAP08 "Orbital Spire"                 { levelnum = 8 next = "MAP09" sky1 = "DBSKY4", 0.2 music = "D_DBZM8" cluster = 3 par = 300 }
 
+map MAP09 "Frost Demon Flagship"          { levelnum = 9 next = "EndSequence", "DBZEnding" sky1 = "DBSKY4", 0.3 music = "D_DBZM9" cluster = 3 par = 300 }
 map TITLEMAP "Red Ribbon Rebellion" { levelnum = 0 sky1 = "DBSKY3", 0.2 music = "D_DBZTTL" NoIntermission }

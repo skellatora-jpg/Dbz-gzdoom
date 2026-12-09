@@ -187,6 +187,7 @@ class DBZCutCam : Actor
 class DBZStoryHandler : EventHandler
 {
 	String speaker, text, portrait;
+	String objective;		// current HUD objective (LANGUAGE DBZ_OBJ_*)
 	int timer, total;
 	int cutTimer, cutTotal;
 	DBZCutCam cam;
@@ -230,6 +231,8 @@ class DBZStoryHandler : EventHandler
 		else if (up.IndexOf("RIBBON") >= 0) portrait = "CPR7";
 		else if (up.IndexOf("TERMINAL") >= 0) portrait = "CPTERM";
 		else if (up.IndexOf("GENERAL") >= 0) portrait = "CPGEN";
+		else if (up.IndexOf("PATROL") >= 0) portrait = "CPPATRL";
+		else if (up.IndexOf("FROST") >= 0) portrait = "CPFROST";
 		else portrait = "CPRADIO";
 		total = timer = HOLD + text.Length();
 		S_StartSound("dbz/radio", CHAN_VOICE, CHANF_UI);
@@ -244,6 +247,8 @@ class DBZStoryHandler : EventHandler
 		if (w.Length() && activator) SpawnWave(w, activator);
 		String c = Lookup(String.Format("DBZCUT_%s_%d", m, id));
 		if (c.Length() && activator) StartCutscene(c.ToInt(), activator);
+		String o = Lookup(String.Format("DBZ_OBJ_%s_%d", m, id));
+		if (o.Length()) SetObjective(o);
 	}
 
 	// ------------------------------------------------------------------ reinforcement waves
@@ -332,8 +337,16 @@ class DBZStoryHandler : EventHandler
 	static const class<Actor> TITLE_FOES[] = { "DBZ_FriezaScout", "DBZ_HoverElite", "DBZ_Saibaman", "DBZ_SaiyanRaider", "DBZ_FriezaScout", "DBZ_HeavyBruiser" };
 	static const class<Actor> TITLE_ALLIES[] = { "DBZ_RRATraitor", "DBZ_RRATraitor", "DBZ_NamekAlly" };
 
+	void SetObjective(String o)
+	{
+		if (o == objective) return;
+		objective = o;
+		if (level.time > 35) S_StartSound("dbz/scouter", CHAN_AUTO, CHANF_UI, 0.6);
+	}
+
 	override void WorldLoaded(WorldEvent e)
 	{
+		objective = Lookup("DBZ_OBJ_" .. level.MapName.MakeUpper());
 		isTitle = (level.mapname ~== "TITLEMAP");
 		if (!isTitle) return;
 		let it = ThinkerIterator.Create("DBZEnemy");
@@ -443,6 +456,9 @@ class DBZStoryHandler : EventHandler
 			if (t is "DBZ_BattleMech") key = String.Format("DBZ_%s_9", m);
 			String s = Lookup(key);
 			if (s.Length()) Say(s, null);
+			String o = Lookup(key.Mid(0, 4) .. "OBJ_" .. key.Mid(4));
+			if (!o.Length() && t is "DBZBoss") o = Lookup("DBZ_OBJ_BOSS");
+			if (o.Length()) SetObjective(o);
 			for (int i = 0; i < MAXPLAYERS; i++)
 			{
 				if (!playeringame[i]) continue;

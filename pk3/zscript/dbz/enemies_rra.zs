@@ -296,3 +296,53 @@ class DBZ_NamekAlly : DBZ_RRATraitor		// a Namekian warrior who joins the rebell
 		Obituary "%o got in the way of a Namekian's ki blast.";
 	}
 }
+
+class DBZ_GalacticPatrol : DBZ_RRATraitor	// Act 3 ally: Galactic Patrol officers with blasters
+{
+	Default
+	{
+		DBZEnemy.Outfits "DZGP DZGQ";
+		Tag "Galactic Patrol Officer"; Health 160; Speed 9;
+		Obituary "%o was stunned by a Galactic Patrol blaster.";
+	}
+}
+
+class DBZ_Gunship : DBZEnemy			// RRA attack helicopter: chain-gun strafes and paired rockets, crashes in flames
+{
+	int burst;
+	Default
+	{
+		Tag "RRA Attack Gunship"; Health 650; Radius 36; Height 52; Speed 8; Mass 1200; PainChance 24;
+		+FLOAT; +NOGRAVITY; +NOBLOOD; +MISSILEMORE; FloatSpeed 2.5; MaxTargetRange 2400;
+		SeeSound "dbz/scouter"; DeathSound "dbz/explode"; DBZEnemy.Threat 3;
+		Obituary "%o was shredded by an RRA Gunship."; DropItem "DBZAmmoCrate", 255;
+	}
+	States
+	{
+	Spawn: DZHC AB 2 A_Look; Loop;
+	See:   DZHC ABCD 2 DBZChase(true); Loop;
+	Missile:
+		DZHC E 0 A_Jump(110, "Rockets");
+		DZHC E 8 A_FaceTarget;
+		DZHC E 0 { burst = 8; }
+	Strafe:
+		DZHC F 2 Bright { A_FaceTarget(6, 6); A_SpawnProjectile("DBZRedPlasma", 18, 0, frandom(-5, 5)); }
+		DZHC E 2 { burst--; if (burst > 0) return ResolveState("Strafe"); return ResolveState(null); }
+		DZHC E 10;
+		Goto See;
+	Rockets:
+		DZHC E 14 A_FaceTarget;
+		DZHC F 4 Bright { A_SpawnProjectile("DBZRocket", 14, -22); A_SpawnProjectile("DBZRocket", 14, 22); }
+		DZHC E 12;
+		Goto See;
+	Pain:  DZHC G 4; DZHC G 4 A_Pain; Goto See;
+	Death:
+		DZHC H 5 { A_Scream(); SpawnBlastFX(24); }
+		DZHC I 5 { bNOGRAVITY = false; bFLOAT = false; SpawnBlastFX(24); }
+		DZHC J 4 Bright { A_Explode(60, 160, 0); A_QuakeEx(2, 2, 2, 12, 0, 640, "", QF_SCALEDOWN); }
+		DZHC K 4 Bright;
+		DZHC L 10 A_NoBlocking;
+		DZHC M -1;
+		Stop;
+	}
+}

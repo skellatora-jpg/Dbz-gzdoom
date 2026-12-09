@@ -223,7 +223,7 @@ class DBZEnemy : Actor
 		{
 			if (!playeringame[i]) continue;
 			let p = DBZPlayer(players[i].mo);
-			if (p && (CheckSight(p) || p.bossTarget == null)) p.bossTarget = self;
+			if (p && (CheckSight(p) || (p.bossTarget == null && Distance3D(p) < 900))) p.bossTarget = self;
 		}
 	}
 }
@@ -349,7 +349,7 @@ class DBZSpriteRegistry : Actor
 		DZX1 A 0; DZX2 A 0; DZX3 A 0; DZX4 A 0; DZX5 A 0; DZX6 A 0;
 		DZY1 A 0; DZY2 A 0; DZY3 A 0; DZY4 A 0; DZY5 A 0; DZY6 A 0; DZY7 A 0;
 		DZK1 A 0; DZK2 A 0; DZK3 A 0; DZK4 A 0; DZC2 A 0; DZC3 A 0; DZC4 A 0;
-		DZX7 A 0; DZY8 A 0; DZR6 A 0; DZR7 A 0;
+		DZX7 A 0; DZY8 A 0; DZX9 A 0; DZGP A 0; DZGQ A 0; DZFT A 0; DZR6 A 0; DZR7 A 0;
 		DZR4 A 0; DZR5 A 0; DZCB A 0; DZEN A 0; DZDM A 0; DZNM A 0;
 		Stop;
 	}

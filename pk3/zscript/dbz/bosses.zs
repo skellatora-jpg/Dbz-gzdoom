@@ -294,3 +294,12 @@ class DBZ_DemonWarlord : DBZ_FriezaGeneral		// MAP07: the Frieza Force's monster
 		SeeSound "dbz/pound"; Obituary "%o was devoured by the Demon Warlord.";
 	}
 }
+
+class DBZ_FrostTyrant : DBZ_FriezaGeneral		// MAP09: the Frost Demon overlord aboard his flagship (final boss)
+{
+	Default
+	{
+		Tag "Frost Demon Overlord"; Health 4200; Speed 14; Radius 22; Height 76; DBZEnemy.Outfits "DZFT";
+		SeeSound "dbz/powerup"; Obituary "%o was erased by the Frost Demon Overlord.";
+	}
+}

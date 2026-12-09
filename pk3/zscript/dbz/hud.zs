@@ -216,6 +216,9 @@ class DBZScouterHUD : BaseStatusBar
 		Txt(NewSmallFont, String.Format("STAGE %02d: %s", level.levelnum, mapname.MakeUpper()), X(70), YT(64), 20, Font.CR_GREEN);
 		int score = CPlayer.killcount * 100 + CPlayer.itemcount * 250 + CPlayer.secretcount * 1000;
 		Txt(NewSmallFont, String.Format("SCORE: %07d", score), X(70), YT(90), 20, Font.CR_GREEN);
+		let story = DBZStoryHandler(EventHandler.Find("DBZStoryHandler"));
+		if (story && story.objective.Length())
+			Txt(NewSmallFont, "> " .. story.objective.MakeUpper(), X(70), YT(110), 14, Font.CR_GOLD);
 
 		// ================= top-right: scouter target
 		Pic("HUDTR", X(1019), YT(48), X(1293), YT(128));

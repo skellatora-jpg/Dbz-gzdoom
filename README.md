@@ -34,7 +34,7 @@ The build generates textures, sounds and all 8 UDMF maps, and **validates every 
 | `.github/workflows/build.yml` | CI: build, bundle, release, Pages |
 
 ## Status
-Complete campaign: **8 maps, 3 acts, 6 bosses + 3 mini-bosses**, 10 weapons with reloads, Scouter HUD,
+Complete campaign: **9 maps, 3 acts, 7 bosses + 3 mini-bosses** (final: the Frost Demon Overlord), Galactic Patrol allies, RRA gunships, HUD objectives, 10 weapons with reloads, Scouter HUD,
 codec story, live title screen (TITLEMAP battle), original soundtrack with boss music, 5 skill levels
 (Rookie Recruit → Saiyan Rage), act-end story screens, ending sequence and credits.
 

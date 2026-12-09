@@ -52,6 +52,8 @@ LEGEND = {
     "O": dict(kind="thing", type=25009), "d": dict(kind="thing", type=25010), "m": dict(kind="thing", type=25011),
     "c": dict(kind="thing", type=25012), "Q": dict(kind="thing", type=25013, special=11, args=[12, 32], boss=True),
     "E": dict(kind="thing", type=25014, special=11, args=[13, 32], boss=True),
+    "F": dict(kind="thing", type=25026, special=11, args=[12, 32], boss=True),
+    "x": dict(kind="thing", type=25024), "p": dict(kind="thing", type=25025),
     "<": dict(kind="thing", type=25015, special=11, args=[12, 32], boss=True),   # Saiyan Vanguard Captain
     ">": dict(kind="thing", type=25016, special=11, args=[12, 32], boss=True),   # Legendary Berserker
     "{": dict(kind="thing", type=25017, special=11, args=[12, 32], boss=True),   # Saiyan King
